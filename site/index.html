@@ -175,6 +175,26 @@
        background-clip: text; color: transparent; }
   .x small { display: block; font-size: 13px; font-weight: 500; color: var(--faint); -webkit-text-fill-color: var(--faint); }
   .note { color: var(--faint); font-size: 14px; margin-top: 18px; }
+  .note ul { margin: 8px 0 0; padding-left: 18px; }
+  .group { font-size: 15px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em;
+           color: var(--faint); margin: 34px 0 14px; }
+  .group:first-child { margin-top: 0; }
+  .found { font-size: 22px; }
+
+  /* versus Finder */
+  .vs { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--panel);
+        border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .vs th, .vs td { padding: 16px 22px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+  .vs tr:last-child td { border-bottom: 0; }
+  .vs th { font-size: 14px; color: var(--faint); font-weight: 600; background: var(--raised); }
+  .vs th.us { color: var(--text); }
+  .vs td.c { text-align: center; width: 190px; }
+  .vs td.c small { display: block; color: var(--faint); font-size: 13px; margin-top: 2px; }
+  .vs td.us { background: color-mix(in srgb, var(--blue) 6%, transparent); }
+  .yes, .no { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-weight: 800; font-size: 14px; }
+  .yes { background: color-mix(in srgb, var(--green) 22%, transparent); color: var(--green); }
+  .no { background: var(--raised); color: var(--faint); }
+  @media (max-width: 860px) { .vs th, .vs td { padding: 12px 12px; } .vs td.c { width: auto; } }
 
   /* keyboard */
   .keys { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 40px; }
@@ -219,6 +239,7 @@
     <a class="brand" href="#"><img src="logo.png" alt="">Deep Files</a>
     <div class="links">
       <a href="#features">Features</a>
+      <a href="#vs">vs Finder</a>
       <a href="#speed">Speed</a>
       <a href="#keyboard">Keyboard</a>
       <a href="#download">Download</a>
@@ -272,51 +293,110 @@
   </div>
 </section>
 
+<section id="vs">
+  <div class="wrap">
+    <h2>What Finder can't do.</h2>
+    <p class="sub">Everything you expect from Finder is still here. Here's what you get on top.</p>
+    <table class="vs">
+      <tr><th></th><th>Finder</th><th class="us">Deep Files</th></tr>
+      <tr><td>A terminal in the window that stays in the same folder, both ways</td>
+        <td class="c"><span class="no">✕</span><small>opens Terminal in a separate window</small></td>
+        <td class="c us"><span class="yes">✓</span><small>Ghostty, built in</small></td></tr>
+      <tr><td>Look inside a zip without unzipping it</td>
+        <td class="c"><span class="no">✕</span><small>unzips all of it first</small></td>
+        <td class="c us"><span class="yes">✓</span><small>opens like a folder</small></td></tr>
+      <tr><td>Search folders Spotlight doesn't index</td>
+        <td class="c"><span class="no">✕</span><small>finds nothing there</small></td>
+        <td class="c us"><span class="yes">✓</span><small>searches the disk itself</small></td></tr>
+      <tr><td>Dual pane</td>
+        <td class="c"><span class="no">✕</span></td>
+        <td class="c us"><span class="yes">✓</span><small><kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>D</kbd></small></td></tr>
+      <tr><td>Command palette</td>
+        <td class="c"><span class="no">✕</span></td>
+        <td class="c us"><span class="yes">✓</span><small><kbd>⌘</kbd> <kbd>K</kbd></small></td></tr>
+      <tr><td>Tabs, Quick Look, drag and drop</td>
+        <td class="c"><span class="yes">✓</span></td>
+        <td class="c us"><span class="yes">✓</span></td></tr>
+    </table>
+  </div>
+</section>
+
 <section id="speed">
   <div class="wrap">
     <h2>Measured, not promised.</h2>
-    <p class="sub">The same jobs on the same files: 62,372 real source files, 1.5 GB. Best of 5 runs on an Apple M5.</p>
+    <p class="sub">The same jobs on the same files: 62,372 real source files (1.5 GB) and a 272 MB zip of them.
+      Best of 5 runs on an Apple M5 with macOS 26.6.2.</p>
     <div class="race">
 
+      <p class="group">Against Finder</p>
+
       <div class="row">
-        <h3>Look inside a 300 MB zip<small>62k files</small></h3>
+        <h3>Look inside a 272 MB zip<small>62k files</small></h3>
         <div class="bars">
-          <div class="bar"><span class="who">Finder</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="t">41.8 s</span></div>
-          <div class="bar us"><span class="who">Deep Files</span><div class="track"><div class="fill" style="width:.44%"></div></div><span class="t">0.18 s</span></div>
+          <div class="bar"><span class="who">Finder</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="t">46.3 s</span></div>
+          <div class="bar us"><span class="who">Deep Files</span><div class="track"><div class="fill" style="width:.39%"></div></div><span class="t">0.18 s</span></div>
         </div>
-        <div class="x">226×<small>Finder unzips it all first</small></div>
+        <div class="x">254×<small>no unzipping first</small></div>
       </div>
 
       <div class="row">
-        <h3>List a folder<small>100,000 files</small></h3>
+        <h3>Find every “readme”<small>1,266 of them in 62k files</small></h3>
         <div class="bars">
-          <div class="bar"><span class="who"><code>ls -l</code></span><div class="track"><div class="fill" style="width:100%"></div></div><span class="t">0.62 s</span></div>
-          <div class="bar us"><span class="who">Deep Files</span><div class="track"><div class="fill" style="width:15%"></div></div><span class="t">0.09 s</span></div>
+          <div class="bar"><span class="who">Finder</span><div class="track"><div class="fill" style="width:0"></div></div><span class="t">0 found</span></div>
+          <div class="bar us"><span class="who">Deep Files</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="t">1,266</span></div>
+        </div>
+        <div class="x found">All of them<small>in 93 ms</small></div>
+      </div>
+
+      <p class="group">Against the command line</p>
+
+      <div class="row">
+        <h3>List and sort a folder<small>100,000 files</small></h3>
+        <div class="bars">
+          <div class="bar"><span class="who"><code>ls -l</code></span><div class="track"><div class="fill" style="width:100%"></div></div><span class="t">625 ms</span></div>
+          <div class="bar us"><span class="who">Deep Files</span><div class="track"><div class="fill" style="width:14.8%"></div></div><span class="t">93 ms</span></div>
         </div>
         <div class="x">6.7×<small>faster</small></div>
       </div>
 
       <div class="row">
-        <h3>Find every “readme”<small>in 62k files</small></h3>
+        <h3>List and sort a folder<small>10,000 files</small></h3>
         <div class="bars">
-          <div class="bar"><span class="who"><code>find</code></span><div class="track"><div class="fill" style="width:100%"></div></div><span class="t">408 ms</span></div>
-          <div class="bar us"><span class="who">Deep Files</span><div class="track"><div class="fill" style="width:23%"></div></div><span class="t">94 ms</span></div>
+          <div class="bar"><span class="who"><code>ls -l</code></span><div class="track"><div class="fill" style="width:100%"></div></div><span class="t">62 ms</span></div>
+          <div class="bar us"><span class="who">Deep Files</span><div class="track"><div class="fill" style="width:20.2%"></div></div><span class="t">13 ms</span></div>
         </div>
-        <div class="x">4.4×<small>Spotlight found 0 of 1,266</small></div>
+        <div class="x">4.9×<small>faster</small></div>
       </div>
 
       <div class="row">
-        <h3>List a folder<small>10,000 files</small></h3>
+        <h3>Find every “readme”<small>in 62k files</small></h3>
         <div class="bars">
-          <div class="bar"><span class="who"><code>ls -l</code></span><div class="track"><div class="fill" style="width:100%"></div></div><span class="t">62 ms</span></div>
-          <div class="bar us"><span class="who">Deep Files</span><div class="track"><div class="fill" style="width:23%"></div></div><span class="t">14 ms</span></div>
+          <div class="bar"><span class="who"><code>find</code></span><div class="track"><div class="fill" style="width:100%"></div></div><span class="t">401 ms</span></div>
+          <div class="bar us"><span class="who">Deep Files</span><div class="track"><div class="fill" style="width:23.2%"></div></div><span class="t">93 ms</span></div>
         </div>
-        <div class="x">4.4×<small>faster</small></div>
+        <div class="x">4.3×<small>faster</small></div>
+      </div>
+
+      <div class="row">
+        <h3>Size of a folder<small>1.5 GB</small></h3>
+        <div class="bars">
+          <div class="bar"><span class="who"><code>du</code></span><div class="track"><div class="fill" style="width:100%"></div></div><span class="t">217 ms</span></div>
+          <div class="bar us"><span class="who">Deep Files</span><div class="track"><div class="fill" style="width:99.5%"></div></div><span class="t">216 ms</span></div>
+        </div>
+        <div class="x found">Same<small>shown right in the list</small></div>
       </div>
 
     </div>
-    <p class="note">Spotlight, which Finder's search uses, skips folders it doesn't index, like hidden folders.
-      Run <a href="https://github.com/d78ui98/deep-files/blob/main/scripts/bench-vs-finder.sh"><code>scripts/bench-vs-finder.sh</code></a> to measure on your own Mac.</p>
+    <div class="note">How these were measured:
+      <ul>
+        <li>The times are Deep Files' Rust core, the same code the app runs. They are not the time until the window has drawn.</li>
+        <li>Zip: Finder has to unzip the whole archive before you can look inside (timed with <code>ditto -x -k</code>).
+          Deep Files only reads the zip's index, so the two aren't doing the same work. Not having to wait is the point.</li>
+        <li>Search: Spotlight, which Finder's search uses, skips folders it doesn't index. Here the files were under <code>~/.cargo</code>.</li>
+        <li>Command-line times include starting each tool, which took 1.2 ms.</li>
+        <li>Asking Finder for the list through AppleScript took 4.6 s for 10,000 files. That mostly measures AppleScript, so it isn't compared.</li>
+      </ul>
+      Run <a href="https://github.com/d78ui98/deep-files/blob/main/scripts/bench-vs-finder.sh"><code>scripts/bench-vs-finder.sh</code></a> to measure on your own Mac.</div>
   </div>
 </section>
 
@@ -350,7 +430,7 @@
       <div class="card"><h3>No Xcode needed</h3>
         <p>Ghostty's Metal shaders are compiled when the app starts, so the free Command Line Tools build everything.</p></div>
       <div class="card"><h3>Tested like a user</h3>
-        <p>Self-tests launch the real app, press ⌘D, ⌘T, ⌘W, <code>cd</code> around, even inside Claude Code, and check it all stays in sync.</p></div>
+        <p>Test runs launch the real app, press ⌘D, ⌘T, ⌘W, <code>cd</code> around, even inside Claude Code, and check that the folders and the shell stay in sync.</p></div>
       <div class="card"><h3>Plays nice with rustyfiles</h3>
         <p>Its own settings and data folder, so both apps can be installed side by side.</p></div>
     </div>
