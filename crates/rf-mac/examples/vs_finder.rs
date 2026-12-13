@@ -53,6 +53,14 @@ fn main() {
     let rounds: usize = a.next().expect("rounds").parse().unwrap();
     let w = Path::new(&work);
 
+    // ls, du, find and ditto are separate programs and Deep Files' core is called in-process, so
+    // what it costs just to start a program is printed first: subtract it for a like-for-like time.
+    let mut start = f64::MAX;
+    for _ in 0..rounds.max(20) {
+        start = start.min(secs(&mut || run("/usr/bin/true", &[])));
+    }
+    println!("Starting a program (/usr/bin/true)  {:>9.1} ms\n", start * 1e3);
+
     for n in ["10000", "100000"] {
         let dir = w.join(format!("files-{n}"));
         let d = dir.to_str().unwrap().to_string();

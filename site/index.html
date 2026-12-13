@@ -220,6 +220,20 @@
         font: 13.5px/1.6 var(--mono); color: var(--text); margin: 10px 0 0; }
   pre .c { color: var(--faint); }
 
+  /* questions: one card each, opened in place */
+  .faq { display: grid; gap: 12px; max-width: 820px; }
+  .faq details { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; transition: border-color .2s; }
+  .faq details[open] { border-color: color-mix(in srgb, var(--blue) 40%, var(--line)); }
+  .faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+                 gap: 20px; padding: 20px 26px; font-weight: 600; font-size: 17px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; flex: none; display: grid; place-items: center; width: 28px; height: 28px;
+                        border-radius: 50%; background: var(--raised); color: var(--blue); font-weight: 500; font-size: 20px;
+                        line-height: 1; transition: transform .2s; }
+  .faq details[open] summary::after { transform: rotate(45deg); }
+  .faq summary:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: 16px; }
+  .faq details p { margin: 0; padding: 0 26px 22px; color: var(--muted); font-size: 16px; }
+
   footer { margin-top: 110px; padding: 36px 0 56px; border-top: 1px solid var(--line); color: var(--faint); font-size: 14px; }
   footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 
@@ -243,6 +257,7 @@
       <a href="#speed">Speed</a>
       <a href="#keyboard">Keyboard</a>
       <a href="#download">Download</a>
+      <a href="#faq">FAQ</a>
       <a href="https://github.com/d78ui98/deep-files">GitHub</a>
     </div>
     <button class="theme" type="button" onclick="toggleTheme()" aria-label="Switch between light and dark">
@@ -325,10 +340,28 @@
   <div class="wrap">
     <h2>Measured, not promised.</h2>
     <p class="sub">The same jobs on the same files: 62,372 real source files (1.5 GB) and a 272 MB zip of them.
-      Best of 5 runs on an Apple M5 with macOS 26.6.2.</p>
+      Best of 5 runs on an Apple M5 with macOS 26.6.2; opening a folder is the median.</p>
     <div class="race">
 
       <p class="group">Against Finder</p>
+
+      <div class="row">
+        <h3>Open a folder, on screen<small>300 files</small></h3>
+        <div class="bars">
+          <div class="bar"><span class="who">Finder</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="t">225 ms</span></div>
+          <div class="bar us"><span class="who">Deep Files</span><div class="track"><div class="fill" style="width:67.6%"></div></div><span class="t">152 ms</span></div>
+        </div>
+        <div class="x">1.5×<small>faster</small></div>
+      </div>
+
+      <div class="row">
+        <h3>Open a folder, on screen<small>10,000 files</small></h3>
+        <div class="bars">
+          <div class="bar"><span class="who">Finder</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="t">216 ms</span></div>
+          <div class="bar us"><span class="who">Deep Files</span><div class="track"><div class="fill" style="width:92.6%"></div></div><span class="t">200 ms</span></div>
+        </div>
+        <div class="x found">Same<small>about as fast</small></div>
+      </div>
 
       <div class="row">
         <h3>Look inside a 272 MB zip<small>62k files</small></h3>
@@ -389,14 +422,16 @@
     </div>
     <div class="note">How these were measured:
       <ul>
-        <li>The times are Deep Files' Rust core, the same code the app runs. They are not the time until the window has drawn.</li>
+        <li>Opening a folder is timed on screen, drawing included: both apps open the same folder, and the window is watched from outside through macOS Accessibility until every file is listed. Both were already running; a warm-up round isn't counted.</li>
+        <li>Every other time is Deep Files' Rust core, the same code the app runs. Those are not the time until the window has drawn.</li>
         <li>Zip: Finder has to unzip the whole archive before you can look inside (timed with <code>ditto -x -k</code>).
           Deep Files only reads the zip's index, so the two aren't doing the same work. Not having to wait is the point.</li>
         <li>Search: Spotlight, which Finder's search uses, skips folders it doesn't index. Here the files were under <code>~/.cargo</code>.</li>
         <li>Command-line times include starting each tool, which took 1.2 ms.</li>
         <li>Asking Finder for the list through AppleScript took 4.6 s for 10,000 files. That mostly measures AppleScript, so it isn't compared.</li>
       </ul>
-      Run <a href="https://github.com/d78ui98/deep-files/blob/main/scripts/bench-vs-finder.sh"><code>scripts/bench-vs-finder.sh</code></a> to measure on your own Mac.</div>
+      Run <a href="https://github.com/d78ui98/deep-files/blob/main/scripts/bench-vs-finder.sh"><code>scripts/bench-vs-finder.sh</code></a>
+      and <a href="https://github.com/d78ui98/deep-files/blob/main/scripts/bench-ui.sh"><code>scripts/bench-ui.sh</code></a> to measure on your own Mac.</div>
   </div>
 </section>
 
@@ -442,6 +477,8 @@
     <h2>Up and running in a minute.</h2>
     <p class="sub">For Apple silicon (M1 or later) with macOS 26 or later.
       On an Intel Mac, <a href="https://github.com/d78ui98/deep-files#download">build it from source</a>.</p>
+    <p class="sub">Deep Files is young. It's used every day, but it hasn't had the years of testing Finder has,
+      so expect the odd rough edge. If you hit one, <a href="https://github.com/d78ui98/deep-files/issues">open an issue</a>.</p>
     <div class="steps">
       <div class="step"><h3>Download</h3>
         <p class="small">Get the latest release and unzip it.</p>
@@ -454,6 +491,51 @@
         <p class="small">The terminal is already there. Try it:</p>
         <pre><span class="c"># the folders follow you</span>
 cd ~/Projects</pre></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>Questions.</h2>
+    <p class="sub">The ones people ask most. Anything else, ask on <a href="https://github.com/d78ui98/deep-files/issues">GitHub</a>.</p>
+    <div class="faq">
+      <details>
+        <summary>Is there a Finder alternative with a built-in terminal?</summary>
+        <p>Yes, that's what Deep Files is: a native macOS file manager with a full Ghostty terminal panel that follows the folder you're in, and a folder view that follows the shell.</p>
+      </details>
+      <details>
+        <summary>Does it work with Claude Code, Codex, vim or other terminal programs?</summary>
+        <p>Yes. It's a real terminal, so anything that runs in Ghostty runs here. While a program is busy, Deep Files never types into it; the folder sync catches up when the shell prompt comes back.</p>
+      </details>
+      <details>
+        <summary>Does it use my Ghostty config?</summary>
+        <p>Yes. <code>~/.config/ghostty/config</code> applies as-is: theme, font, keybinds and splits. Deep Files reads it and never writes to it.</p>
+      </details>
+      <details>
+        <summary>Is it really faster than Finder?</summary>
+        <p>At some things, by a lot: it looks inside a zip without unzipping it, and it searches folders Spotlight doesn't index. Opening an everyday folder of 300 files, it's on screen in 152 ms against Finder's 225 ms. With 10,000 files the two are about the same. See <a href="#speed">the numbers</a> and how they were measured.</p>
+      </details>
+      <details>
+        <summary>Is it stable enough to use every day?</summary>
+        <p>It's used every day, and test runs drive the real app the way a person would. But it's much newer than Finder, so expect the odd rough edge. If you hit one, please <a href="https://github.com/d78ui98/deep-files/issues">open an issue</a>.</p>
+      </details>
+      <details>
+        <summary>How is it different from terminal file managers like yazi, nnn, lf or ranger?</summary>
+        <p>Those run inside a terminal. Deep Files is the other way round: a graphical Mac file manager, with Quick Look, drag and drop and thumbnails, that has a terminal inside it.</p>
+      </details>
+      <details>
+        <summary>How is it different from Path Finder, ForkLift, Commander One or other Finder replacements?</summary>
+        <p>It's free and open source (MIT), and it's the one built around a real terminal: Ghostty, with your own config, splits and keybinds, kept in the same folder as the file browser.</p>
+      </details>
+      <details>
+        <summary>Which Macs does it run on?</summary>
+        <p>The download is for Apple silicon (M1 or later) with macOS 26 or later. On an Intel Mac, <a href="https://github.com/d78ui98/deep-files#download">build it from source</a>.</p>
+      </details>
+      <details>
+        <summary>Is it free?</summary>
+        <p>Yes, free and open source under the MIT licence.</p>
+      </details>
     </div>
   </div>
 </section>

@@ -1,32 +1,45 @@
 # Privacy policy
 
-rustyfiles has no telemetry, no analytics, no crash reporting and no accounts. It does not collect, store or send any information about
-you, your files or how you use it.
+Deep Files has no telemetry, no analytics, no crash reporting and no accounts. It does not collect,
+store or send any information about you, your files or how you use it.
 
-This program will not transfer any information to other networked systems unless specifically requested by the user or the person
-installing or operating it. The connections it can make are listed here, each with what starts it and how to turn it off.
+It only connects to the network when you ask it to. Each connection it can make is listed here,
+with what starts it and how to turn it off.
 
 | Connection | When | What is sent | How to turn it off |
 |---|---|---|---|
-| **Updates** from GitHub (`api.github.com`, `github.com`) | Every two hours, only while Settings › About › "Download updates automatically" is on, and when you press "Check for updates" | An ordinary request for the list of releases, then the download of the new version | Turn "Download updates automatically" off. The Microsoft Store edition asks the Store instead, and the Store installs the update |
-| **Add-on catalogue** from GitHub (`raw.githubusercontent.com`) | When you open Settings › Add-ons, and when you install an add-on | An ordinary request for the catalogue file and the add-on's download | Do not open the Add-ons page |
-| **Weather in the Dock** from Open-Meteo (`api.open-meteo.com`, `geocoding-api.open-meteo.com`) | Only when the experimental Dock is on AND you typed a city, or turned on "Use my location" (both off by default); every 30 minutes | The city you typed, or your position rounded to about a kilometre | Leave the city empty and "Use my location" off |
-| **Web search** in HyperSearch | Only when you pick "Search the web" | Your search text, to the search engine you chose, in your browser | Do not pick a web result |
+| **Add-on catalogue** from GitHub (`raw.githubusercontent.com`) | When you open Settings › Add-ons, and when you install an add-on | An ordinary request for the catalogue file (shared with rustyfiles), then the add-on's download | Do not open the Add-ons page |
 | **Ferry** (files to your other computers) | Only when you turn Ferry on (off by default) | Device discovery and the files you send, on your local network only, directly between your devices | Leave Ferry off |
-| **Links** (GitHub, the website, Discord, donations, the speed test's share link) | Only when you click them | Your browser opens the page | Do not click them |
+| **HyperDownload** add-on | Only when it is installed and you start a download | The links you chose to download. The app talks to the downloader on your own Mac (`127.0.0.1`) | Do not install the add-on |
+| **Links** (GitHub, the website) | Only when you click them | Your browser opens the page | Do not click them |
 
-Network folders, FTP servers and phones you open are reached because you opened them, with the credentials you gave Windows or the app.
+Deep Files does **not** check for updates: there are no automatic connections to GitHub or anywhere
+else.
+
+**The terminal.** The terminal panel is a real shell. Programs you run in it (`git`, `curl`, Claude
+Code and so on) make their own connections, as they would in any terminal. Deep Files does not read
+or record what you type or what they print.
+
+Network folders and servers you open are reached because you opened them, with the credentials you
+gave macOS.
+
+## What stays on your Mac
+
+- Settings: the `com.deepfiles.mac` preferences (in `~/Library/Preferences`).
+- Bookmarks, add-ons and other data: `~/Library/Application Support/Deep Files`.
+- The terminal reads your Ghostty config at `~/.config/ghostty/config`, but never changes it.
+
+None of this is sent anywhere.
 
 ## Third parties
 
-When one of the connections above is used, that service's own privacy policy applies:
-[GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement),
-[Open-Meteo](https://open-meteo.com/en/terms#privacy), and the search engine you chose in Settings.
+When one of the connections above is used, that service's own privacy policy applies, for example
+[GitHub's](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 ## Uninstalling
 
-rustyfiles is removed with Windows Settings › Apps › Installed apps › rustyfiles › Uninstall (or `scoop uninstall rustyfiles` for the
-Scoop copy). Your settings stay in `%APPDATA%\rustyfiles` until you delete that folder. Anything rustyfiles changed in
-Windows on your request (default file manager, Open / Save dialogs, the Dock) is given back when you turn it off in Settings.
+Quit Deep Files and drag **Deep Files.app** from Applications to the Trash. To remove your settings
+and data too, delete `~/Library/Application Support/Deep Files` and run
+`defaults delete com.deepfiles.mac`.
 
-Questions: open an issue at https://github.com/gelenmedya/rustyfiles/issues.
+Questions: open an issue at https://github.com/d78ui98/deep-files/issues.
