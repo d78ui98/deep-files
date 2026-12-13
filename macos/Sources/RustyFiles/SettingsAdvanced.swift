@@ -372,7 +372,7 @@ extension SettingsContent {
         return [
             .section(String(localized: "Starting and closing")),
             .card(
-                title: String(localized: "Open rustyfiles when you log in"), detail: nil, icon: "power",
+                title: String(localized: "Open Deep Files when you log in"), detail: nil, icon: "power",
                 control: .toggle(get: { login }, set: { on in
                     do {
                         if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
@@ -386,16 +386,16 @@ extension SettingsContent {
             .card(
                 title: String(localized: "Default file manager"),
                 detail: !DefaultFileManager.isDefault
-                    ? String(localized: "Make other apps’ “Show in Finder” and the folders they open come to rustyfiles. The Dock, the desktop and Open / Save panels stay Finder’s.")
+                    ? String(localized: "Make other apps’ “Show in Finder” and the folders they open come to Deep Files. The Dock, the desktop and Open / Save panels stay Finder’s.")
                     : DefaultFileManager.opensFolders
-                    ? String(localized: "rustyfiles opens the folders other apps show (“Show in Finder”) and open. The Dock, the desktop and Open / Save panels stay Finder’s.")
-                    : String(localized: "rustyfiles opens what other apps show (“Show in Finder”). The folders they open stay with Finder: macOS would not hand them over. The Dock, the desktop and Open / Save panels stay Finder’s."),
+                    ? String(localized: "Deep Files opens the folders other apps show (“Show in Finder”) and open. The Dock, the desktop and Open / Save panels stay Finder’s.")
+                    : String(localized: "Deep Files opens what other apps show (“Show in Finder”). The folders they open stay with Finder: macOS would not hand them over. The Dock, the desktop and Open / Save panels stay Finder’s."),
                 icon: "folder-open",
                 control: .buttons(DefaultFileManager.isDefault
                     ? [(String(localized: "Give it back to Finder"), { DefaultFileManager.giveBack() })]
-                    : [(String(localized: "Make rustyfiles the default"), { DefaultFileManager.claim() })])),
+                    : [(String(localized: "Make Deep Files the default"), { DefaultFileManager.claim() })])),
             .card(
-                title: String(localized: "Shortcut that opens rustyfiles from any app"),
+                title: String(localized: "Shortcut that opens Deep Files from any app"),
                 detail: String(localized: "Like Win+E on Windows: a new window at Home, whatever app is in front."), icon: "keyboard",
                 control: .choice(
                     options: [("", String(localized: "None"))] + GlobalHotKey.choices.map { ($0.id, $0.title) },
@@ -405,9 +405,9 @@ extension SettingsContent {
                 detail: String(localized: "A USB stick, a card or a disk image opens in a tab, as Finder does."), icon: "hard-drive",
                 control: .toggle(get: { AppSettings.openMountedDisks }, set: { AppSettings.openMountedDisks = $0 })),
             .card(
-                title: String(localized: "Open archives with rustyfiles"),
+                title: String(localized: "Open archives with Deep Files"),
                 detail: String(localized: "ZIP, 7z and RAR files opened from Finder or other apps open here, like folders."), icon: "archive",
-                control: .buttons([(String(localized: "Make rustyfiles the default"), { ArchiveDefaults.claim() })])),
+                control: .buttons([(String(localized: "Make Deep Files the default"), { ArchiveDefaults.claim() })])),
             .section(String(localized: "Copying")),
             .card(
                 title: String(localized: "Show progress"), detail: nil, icon: "gauge",
@@ -432,7 +432,7 @@ extension SettingsContent {
                     get: { String(AppSettings.statusClearHours) }, set: { AppSettings.statusClearHours = Int($0) ?? 0 })),
             .card(
                 title: String(localized: "Notify when long operations finish"),
-                detail: String(localized: "Copies, moves and archives that took more than 10 seconds while rustyfiles was in the background."), icon: "bell",
+                detail: String(localized: "Copies, moves and archives that took more than 10 seconds while Deep Files was in the background."), icon: "bell",
                 control: .toggle(get: { AppSettings.notifyLongOperations }, set: { AppSettings.notifyLongOperations = $0 })),
             .card(
                 title: String(localized: "Check copies"), detail: String(localized: "Fast: size and date. Full: the content, read back."), icon: "shield-check",

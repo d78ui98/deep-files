@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the Rust core, generates its Swift bindings, builds the Swift app and wraps it in
-# macos/build/rustyfiles.app (ad-hoc signed). Usage: macos/build.sh [debug|release]
+# "macos/build/Deep Files.app" (ad-hoc signed). Usage: macos/build.sh [debug|release]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -36,25 +36,36 @@ cp target/mac/uniffi-swift/rf_mac.swift "$SWIFT_SRC/RustyFiles/Generated/RustCor
 cp target/mac/uniffi-swift/rf_macFFI.h "$SWIFT_SRC/rf_macFFI/include/rf_macFFI.h"
 cp target/mac/uniffi-swift/rf_macFFI.modulemap "$SWIFT_SRC/rf_macFFI/include/module.modulemap"
 
+# libghostty, for the terminal panel (rusty-deep): built once, again when its patch changes
+if [ ! -f target/mac/ghostty/libghostty.a ] || [ macos/ghostty/rusty-deep.patch -nt target/mac/ghostty/libghostty.a ] \
+    || [ ! -f macos/Sources/GhosttyKit/include/ghostty.h ]; then
+    echo "==> libghostty"
+    macos/ghostty/build-ghostty.sh
+fi
+
 echo "==> Swift app ($CONFIG)"
 swift build --package-path macos -c "$CONFIG" ${SWIFT_ARCH[@]+"${SWIFT_ARCH[@]}"}
 BIN="$(swift build --package-path macos -c "$CONFIG" ${SWIFT_ARCH[@]+"${SWIFT_ARCH[@]}"} --show-bin-path)"
 
 echo "==> Bundle"
 VERSION="$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)"
-APP=macos/build/rustyfiles.app
+APP="macos/build/Deep Files.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/RustyFiles" "$APP/Contents/MacOS/RustyFiles"
 sed "s/__VERSION__/$VERSION/g" macos/Info.plist > "$APP/Contents/Info.plist"
 
-# The app icon, from the logo the Windows icon is made from (made again only when it changes).
-LOGO=crates/rf-app/assets/rustyfiles.svg
-ICNS=target/mac/AppIcon.icns
-if [ ! -f "$ICNS" ] || [ "$LOGO" -nt "$ICNS" ] || [ macos/tools/make_icon.swift -nt "$ICNS" ]; then
-    swift macos/tools/make_icon.swift "$LOGO" "$ICNS"
+# The app icon: Deep Files' own "D", drawn by make_deep_icon.swift (made again only when it changes)
+ICNS=target/mac/DeepFiles.icns
+if [ ! -f "$ICNS" ] || [ macos/tools/make_deep_icon.swift -nt "$ICNS" ]; then
+    swift macos/tools/make_deep_icon.swift "$ICNS"
 fi
 cp "$ICNS" "$APP/Contents/Resources/AppIcon.icns"
+
+# Ghostty's runtime resources: shell integration (it reports the shell's folder to the folder view),
+# terminfo (TERM=xterm-ghostty) and themes. GhosttyRuntime points GHOSTTY_RESOURCES_DIR here.
+cp -R target/mac/ghostty/resources-ghostty "$APP/Contents/Resources/ghostty"
+cp -R target/mac/ghostty/resources-terminfo "$APP/Contents/Resources/terminfo"
 
 # The Lucide icons the interface draws (the set the Windows app uses, from gpui-kit-assets).
 # That crate belongs to the Windows workspace, not rf-mac, so a Mac that never built the

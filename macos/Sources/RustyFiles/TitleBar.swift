@@ -336,6 +336,15 @@ extension NSBezierPath {
 final class TitleBarView: FlippedView {
     let strip = TabStripView()
     let plus = IconButton(icon: "plus", size: NSSize(width: 28, height: 28), iconSize: 14, tooltip: String(localized: "New tab"))
+    /// rusty-deep: hides and shows the address row and the command bar (⌥⌘T). It lives here, by the
+    /// window buttons, because this row never hides.
+    let topBarToggle = IconButton(icon: "panel-top", size: NSSize(width: 28, height: 28), iconSize: 14, tooltip: String(localized: "Show or hide the top bar (⌥⌘T)"))
+    /// The sidebar's toggle. rusty-deep: always here, first after the window buttons, so it and the
+    /// top bar's toggle never move when the top bar hides or shows (the nav row has none).
+    let sidebarToggle = IconButton(icon: "panel-left", size: NSSize(width: 28, height: 28), iconSize: 14, tooltip: String(localized: "Show or hide the sidebar"))
+    /// Back and Forward, here while the top bar (where they normally are) is hidden.
+    let back = IconButton(icon: "arrow-left", size: NSSize(width: 28, height: 28), iconSize: 14, tooltip: String(localized: "Back"))
+    let forward = IconButton(icon: "arrow-right", size: NSSize(width: 28, height: 28), iconSize: 14, tooltip: String(localized: "Forward"))
     /// The active tab's glass: as wide as the tab and 8 px taller downwards, cut by the strip's
     /// box, so its top corners are round and its bottom is flat (glass.rs `LensShape::Tab`).
     private let tabClip = FlippedView()
@@ -352,7 +361,7 @@ final class TitleBarView: FlippedView {
         tabClip.layer?.masksToBounds = true
         tabClip.addSubview(tabLens)
         // lenses first: they lie under the tabs' text and the "+" icon
-        [tabClip, plusLens, strip, plus].forEach(addSubview)
+        [tabClip, plusLens, strip, plus, sidebarToggle, topBarToggle, back, forward].forEach(addSubview)
         sessionLabel.font = Metrics.textXs
         sessionLabel.textColor = .tertiaryLabelColor
         sessionLabel.lineBreakMode = .byTruncatingTail
@@ -371,9 +380,19 @@ final class TitleBarView: FlippedView {
 
     override func layout() {
         super.layout()
-        // The tabs start right after the window buttons (the sidebar toggle is in the nav row).
+        // After the window buttons: the sidebar toggle and the top bar toggle, always in the same
+        // place; then, with the top bar hidden, Back and Forward; then the tabs.
         // (in the window's own points: the window buttons do not grow with the interface scale)
-        let stripX = Metrics.trafficLightsWidth / max(convert(NSSize(width: 1, height: 0), to: nil).width, 0.1)
+        let lightsX = Metrics.trafficLightsWidth / max(convert(NSSize(width: 1, height: 0), to: nil).width, 0.1)
+        let navHidden = !AppSettings.topBarHidden
+        back.isHidden = navHidden
+        forward.isHidden = navHidden
+        var x = lightsX
+        for b in [sidebarToggle, topBarToggle, back, forward] where !b.isHidden {
+            b.frame = NSRect(x: x, y: bounds.height - 2 - 28, width: 28, height: 28)
+            x += 32
+        }
+        let stripX = x
         let room = max(bounds.width - stripX - 4 - 28 - 12, 120)
         strip.frame = NSRect(x: stripX, y: 0, width: room, height: bounds.height)
         // the "+" follows the last tab: ml_1 and 2 px off the bottom

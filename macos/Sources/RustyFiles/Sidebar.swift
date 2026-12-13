@@ -704,7 +704,9 @@ enum Pins {
         }
         let fm = FileManager.default
         let dirs: [FileManager.SearchPathDirectory] = [.desktopDirectory, .downloadsDirectory, .documentDirectory, .picturesDirectory, .musicDirectory, .moviesDirectory]
-        return dirs.compactMap { fm.urls(for: $0, in: .userDomainMask).first }.filter { fm.fileExists(atPath: $0.path) }
+        // rusty-deep: ~/Stickman (the workspace) first
+        let stickman = fm.homeDirectoryForCurrentUser.appendingPathComponent("Stickman", isDirectory: true)
+        return ([stickman] + dirs.compactMap { fm.urls(for: $0, in: .userDomainMask).first }).filter { fm.fileExists(atPath: $0.path) }
     }
 
     static func save(_ urls: [URL]) {

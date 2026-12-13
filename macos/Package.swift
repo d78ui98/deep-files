@@ -9,6 +9,8 @@ let repoRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().delet
 // The Rust core: this Mac's own build, or the one for both Apple silicon and Intel that
 // build.sh makes for a release (RF_UNIVERSAL=1).
 let rustLib = ProcessInfo.processInfo.environment["RF_RUST_LIB"] ?? "\(repoRoot)/target/mac/release/librf_mac.a"
+// The terminal panel: libghostty, built by macos/ghostty/build-ghostty.sh.
+let ghosttyLib = ProcessInfo.processInfo.environment["RF_GHOSTTY_LIB"] ?? "\(repoRoot)/target/mac/ghostty/libghostty.a"
 
 let package = Package(
     name: "RustyFiles",
@@ -16,18 +18,30 @@ let package = Package(
     targets: [
         // The C header UniFFI generates for the Rust core (copied in by build.sh).
         .target(name: "rf_macFFI", path: "Sources/rf_macFFI"),
+        // libghostty's C header (copied in by macos/ghostty/build-ghostty.sh).
+        .target(name: "GhosttyKit", path: "Sources/GhosttyKit"),
         .executableTarget(
             name: "RustyFiles",
-            dependencies: ["rf_macFFI"],
+            dependencies: ["rf_macFFI", "GhosttyKit"],
             path: "Sources/RustyFiles",
             linkerSettings: [
                 // The static library by full path, so the linker never picks the .dylib next to it.
-                .unsafeFlags([rustLib]),
+                .unsafeFlags([rustLib, ghosttyLib]),
                 .linkedFramework("AppKit"),
                 .linkedFramework("Quartz"),
                 .linkedFramework("CoreWLAN"),
                 .linkedFramework("CoreFoundation"),
                 .linkedLibrary("iconv"),
+                // what libghostty uses: its Metal renderer, CoreText fonts, keyboard layouts (Carbon)
+                .linkedFramework("Metal"),
+                .linkedFramework("QuartzCore"),
+                .linkedFramework("CoreText"),
+                .linkedFramework("CoreGraphics"),
+                .linkedFramework("CoreVideo"),
+                .linkedFramework("IOSurface"),
+                .linkedFramework("Carbon"),
+                .linkedFramework("UniformTypeIdentifiers"),
+                .linkedLibrary("c++"),
             ]
         ),
     ],

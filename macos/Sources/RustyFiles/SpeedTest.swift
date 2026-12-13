@@ -101,7 +101,7 @@ extension SettingsContent {
         var rows: [SettingsRow] = []
         let detail: String
         switch t.state {
-        case .idle: detail = String(localized: "Lists folders of 1,000, 10,000 and 100,000 files the way rustyfiles does and the way most Mac apps do (Foundation, with each item’s size, dates and kind), three times each. Takes about a minute.")
+        case .idle: detail = String(localized: "Lists folders of 1,000, 10,000 and 100,000 files the way Deep Files does and the way most Mac apps do (Foundation, with each item’s size, dates and kind), three times each. Takes about a minute.")
         case .running(let s): detail = s
         case .done: detail = String(localized: "The middle of three runs. Lower is better.")
         case .failed(let e): detail = e

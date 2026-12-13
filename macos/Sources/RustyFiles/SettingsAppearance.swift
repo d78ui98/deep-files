@@ -114,6 +114,13 @@ extension AppSettings {
     }
 
     /// Settings › Appearance › Bookmarks bar: a row of bookmarks under the address bar.
+    /// rusty-deep: the address row and the command bar hidden, for more room for the files and the
+    /// terminal (View › Hide Top Bar, ⌥⌘T, or the button by the window buttons). Kept across starts.
+    static var topBarHidden: Bool {
+        get { flag("topBarHidden", false) }
+        set { store(newValue, "topBarHidden") }
+    }
+
     static var bookmarksBar: Bool {
         get { flag("bookmarksBar", false) }
         set { store(newValue, "bookmarksBar") }
@@ -313,7 +320,7 @@ extension SettingsContent {
                 title: String(localized: "Animations"), detail: String(localized: "Selections glide and switches slide. Nothing waits for them."), icon: "sparkles",
                 control: .toggle(get: { AppSettings.animations }, set: { AppSettings.animations = $0 })),
             .card(
-                title: String(localized: "App icon"), detail: String(localized: "rustyfiles' icon in the Dock, while it runs. It stays after updates."), icon: "image",
+                title: String(localized: "App icon"), detail: String(localized: "Deep Files' icon in the Dock, while it runs. It stays after updates."), icon: "image",
                 control: .buttons([(String(localized: "Choose…"), { AppIcon.pick() })] + (AppIcon.isCustom ? [(String(localized: "Default"), { AppIcon.reset() })] : []))),
             .card(
                 title: String(localized: "Show scroll bars"), detail: nil, icon: "move-vertical",

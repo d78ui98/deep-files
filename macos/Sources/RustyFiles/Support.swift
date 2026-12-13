@@ -80,7 +80,8 @@ enum Support {
 
     /// What the strip at the bottom of a window shows now, if anything.
     static var strip: SupportStrip.Kind? {
-        starDue() ? .star : donateDue() ? .coffee : nil
+        // Deep Files: rustyfiles' own requests for stars and coffee are its author's, not shown in the fork
+        nil
     }
 }
 

@@ -1,4 +1,5 @@
 import AppKit
+import GhosttyKit
 
 /// One tab: its folder, its own back/forward history, and what to restore when it comes back.
 @MainActor
@@ -221,6 +222,23 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
     }()
     private var sidebarShown = !UserDefaults.standard.bool(forKey: "sidebarHidden")
 
+    // The terminal panel under the folder view (rusty-deep, TerminalPanel.swift): one shell per tab,
+    // made the first time the panel shows for that tab. Every window starts with it open; closing it
+    // (⌃`) is for that window only. Its height is kept.
+    private let terminalPanel = TerminalPanel()
+    private var terminalShown = true
+    /// The terminal's share of the height under the address bar (0.32: about a third).
+    private var terminalShare: CGFloat = {
+        let v = UserDefaults.standard.double(forKey: "terminalShare")
+        return v > 0.1 && v < 0.9 ? v : 0.45
+    }()
+    /// Each tab's terminals (splits included), made the first time the panel shows on that tab.
+    private var terminals: [(owner: BrowserTab, group: TerminalGroup)] = []
+    /// ⌘⇧↩ (toggle_split_zoom): the terminal panel fills the window; the folder view waits under it.
+    private var terminalZoomed = false
+    private var lastTerminalArea: NSRect = .zero
+    private var terminalHasKeyboard: Bool { window?.firstResponder is TerminalView }
+
     var onClose: ((BrowserWindowController) -> Void)?
 
     var current: URL { tab.url }
@@ -249,7 +267,17 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         window.contentView = frame
         applyMaterial()
         applyScale()
-        [sidebar, handle, leftList.card, rightList.card, leftPath, rightPath, paneDivider, navBar, bookmarksBar, supportStrip, titleBar].forEach(root.addSubview)
+        [sidebar, handle, leftList.card, rightList.card, leftPath, rightPath, paneDivider, terminalPanel, terminalPanel.divider, navBar, bookmarksBar, supportStrip, titleBar].forEach(root.addSubview)
+        terminalPanel.isHidden = true
+        terminalPanel.divider.isHidden = true
+        terminalPanel.divider.onDrag = { [weak self] y in
+            guard let self else { return }
+            let a = self.lastTerminalArea
+            // the pointer's y is the divider's: the terminal gets what is under it (a double click: a third)
+            self.terminalShare = y.map { min(max((a.maxY - $0 - 3) / max(a.height, 1), 0.12), 0.85) } ?? 0.45
+            UserDefaults.standard.set(Double(self.terminalShare), forKey: "terminalShare")
+            self.root.needsLayout = true
+        }
         bookmarksBar.onOpen = { [weak self] url, newTab in
             if newTab { self?.openTab(url) } else { self?.navigate(to: url) }
         }
@@ -291,6 +319,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
 
     override func showWindow(_ sender: Any?) {
         super.showWindow(sender)
+        // the terminal panel is open from the start: its shell starts with the window
+        if terminalShown && terminalPanel.terminal == nil { syncTerminal() }
         list.focus()
     }
 
@@ -299,25 +329,43 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
     private func layoutRoot() {
         let b = root.bounds
         titleBar.frame = NSRect(x: 0, y: 0, width: b.width, height: Metrics.titleBarHeight)
+        // Top bar hidden (rusty-deep): the address row goes, except while its box is open (⌘L, ⌘F,
+        // a filter in force), so a path can still be typed and a filter is always seen.
+        let navH: CGFloat = AppSettings.topBarHidden && navBar.omnibar.mode == .breadcrumb ? 0 : Metrics.navRowHeight
+        navBar.isHidden = navH == 0
         navBar.frame = NSRect(x: 0, y: Metrics.titleBarHeight, width: b.width, height: Metrics.navRowHeight)
         // Settings › Appearance › Bookmarks bar: under the address bar, across the window
         let bar = AppSettings.bookmarksBar ? BookmarksBar.height : 0
         bookmarksBar.isHidden = bar == 0
-        bookmarksBar.frame = NSRect(x: 0, y: Metrics.titleBarHeight + Metrics.navRowHeight, width: b.width, height: bar)
-        let top = Metrics.titleBarHeight + Metrics.navRowHeight + bar
-        let sw = sidebarShown ? sidebarWidth : 0
-        sidebar.isHidden = !sidebarShown
-        handle.isHidden = !sidebarShown
-        sidebar.frame = NSRect(x: 0, y: top, width: sw, height: b.height - top)
-        handle.frame = NSRect(x: sw - 3, y: top, width: 6, height: b.height - top)
-        // no sidebar: the card keeps the 8 px margin on the left too
-        let left = sidebarShown ? sw : 8
+        bookmarksBar.frame = NSRect(x: 0, y: Metrics.titleBarHeight + navH, width: b.width, height: bar)
+        let top = Metrics.titleBarHeight + navH + bar
         // the star / coffee strip, when one is due, across the bottom under the cards
         supportStrip.kind = Support.strip
         let strip: CGFloat = supportStrip.kind == nil ? 0 : SupportStrip.height
+        // The terminal panel: across the window under the sidebar and the folder view, as in Dolphin,
+        // with the divider above it. At least 80 px of terminal and 160 of folder view (the sidebar scrolls).
+        let below = b.height - strip - Metrics.bottomSpacer
+        let room = below - top
+        let termH: CGFloat = terminalShown ? floor(min(max(room * terminalShare, 80), max(room - 160, 80))) : 0
+        let termGap: CGFloat = terminalShown ? termH + 6 : 0
+        terminalPanel.isHidden = !terminalShown
+        terminalPanel.divider.isHidden = !terminalShown
+        if terminalShown {
+            terminalPanel.frame = NSRect(x: 8, y: below - termH, width: b.width - 8 - Metrics.cardRightMargin, height: termH)
+            terminalPanel.divider.frame = NSRect(x: 8, y: below - termH - 6, width: b.width - 8 - Metrics.cardRightMargin, height: 6)
+            lastTerminalArea = NSRect(x: 0, y: top, width: b.width, height: room)
+        }
+        let sw = sidebarShown ? sidebarWidth : 0
+        sidebar.isHidden = !sidebarShown
+        handle.isHidden = !sidebarShown
+        let sideH = terminalShown ? below - termGap - top : b.height - top
+        sidebar.frame = NSRect(x: 0, y: top, width: sw, height: sideH)
+        handle.frame = NSRect(x: sw - 3, y: top, width: 6, height: sideH)
+        // no sidebar: the card keeps the 8 px margin on the left too
+        let left = sidebarShown ? sw : 8
         supportStrip.isHidden = strip == 0
         supportStrip.frame = NSRect(x: sw, y: b.height - strip, width: b.width - sw, height: strip)
-        let area = NSRect(x: left, y: top, width: b.width - left - Metrics.cardRightMargin, height: b.height - top - Metrics.bottomSpacer - strip)
+        let area = NSRect(x: left, y: top, width: b.width - left - Metrics.cardRightMargin, height: b.height - top - Metrics.bottomSpacer - strip - termGap)
         rightList.card.isHidden = !dual
         paneDivider.isHidden = !dual
         let paths = dual && AppSettings.dualPanePaths
@@ -362,6 +410,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         }
         leftList.card.isActivePane = dual && !rightActive
         rightList.card.isActivePane = dual && rightActive
+        // ⌘⇧↩: the terminal over everything under the tabs; the rest comes back as it was
+        let zoom = terminalShown && terminalZoomed
+        leftList.card.isHidden = zoom
+        if zoom {
+            [sidebar, handle, rightList.card, paneDivider, leftPath, rightPath, terminalPanel.divider, bookmarksBar, navBar].forEach { $0.isHidden = true }
+            let t = Metrics.titleBarHeight
+            terminalPanel.frame = NSRect(x: 8, y: t, width: b.width - 8 - Metrics.cardRightMargin, height: below - t)
+        }
     }
 
     /// The interface scale; a bigger one takes the taller title bar, so the window buttons
@@ -383,6 +439,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         window?.saveFrame(usingName: "rustyfiles.window")
         window?.setFrameAutosaveName("")
         tabs.forEach { $0.stopDiskScansInBothPanes() }
+        terminals.forEach { $0.group.closeAll() }
+        terminals.removeAll()
         onClose?(self)
     }
 
@@ -393,7 +451,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         if key == "material" || key == "theme" { applyMaterial() }
         if key == "interfacePercent" { applyScale() }
         if key == "tabPath" || key == "tabCloseButtons" || key == "tabsFitNames" || key == "tabTerminal" { refreshTabs() }
-        if key == "dualPanePaths" || key == "dualStacked" || key == "bookmarksBar" || key == "support" { root.needsLayout = true }
+        if key == "dualPanePaths" || key == "dualStacked" || key == "bookmarksBar" || key == "support" || key == "topBarHidden" {
+            root.needsLayout = true
+            titleBar.needsLayout = true   // Back and Forward come up here with the top bar hidden
+        }
         if key == "compactWindow" {
             [leftList, rightList].forEach { $0.card.applyCompact(); $0.card.needsLayout = true }
             root.needsLayout = true
@@ -457,17 +518,24 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
     // MARK: wiring
 
     private func wire() {
-        navBar.sidebarToggle.action = { [weak self] _ in self?.toggleSidebar(nil) }
         titleBar.plus.action = { [weak self] _ in self?.newTab(nil) }
+        titleBar.topBarToggle.action = { [weak self] _ in self?.toggleTopBar(nil) }
+        titleBar.sidebarToggle.action = { [weak self] _ in self?.toggleSidebar(nil) }
+        // now, not at the next layout: the box takes the keyboard right after this, and a hidden row can't
+        navBar.omnibar.onModeChange = { [weak self] _ in self?.layoutRoot() }
         titleBar.strip.onSelect = { [weak self] i in self?.activate(i) }
         titleBar.strip.onClose = { [weak self] i in self?.closeTab(at: i) }
         titleBar.strip.onTerminal = { [weak self] i in
-            guard let self, self.tabs.indices.contains(i), self.tabs[i].url.isFileURL else { return }
-            MenuActions.openInTerminal(self.tabs[i].url)
+            // rusty-deep: the tab's terminal button opens the terminal panel on that tab
+            guard let self, self.tabs.indices.contains(i) else { return }
+            self.activate(i)
+            self.showTerminal(focus: true)
         }
 
         navBar.back.action = { [weak self] _ in self?.goBack(nil) }
         navBar.forward.action = { [weak self] _ in self?.goForward(nil) }
+        titleBar.back.action = { [weak self] _ in self?.goBack(nil) }
+        titleBar.forward.action = { [weak self] _ in self?.goForward(nil) }
         navBar.up.action = { [weak self] _ in self?.goUp(nil) }
         navBar.refresh.action = { [weak self] _ in self?.refresh(nil) }
         navBar.statusCenter.action = { [weak self] _ in self?.toggleStatusCenter() }
@@ -637,6 +705,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
 
     private func refreshTabs() {
         defer { AppDelegate.shared.saveSession() }
+        pruneTerminals()
         // tabs of folders with the same name each get the folder above that tells them apart
         let hints = TabStripView.hints(tabs.map { $0.isPage || !$0.url.isFileURL ? nil : $0.url })
         titleBar.strip.tabs = tabs.enumerated().map { i, t in
@@ -670,12 +739,16 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
 
     /// Shows the active tab: its pane, or both of a dual pane.
     private func showTab() {
+        // the keyboard stays in the terminal when it was there: the new tab's terminal takes it
+        // (asked first: showing the list below takes the keyboard)
+        let inTerminal = terminalHasKeyboard
         if !dual { rightActive = false }
         root.needsLayout = true
         for (t, l) in panes { show(t, in: l) }
         watch()
         updateChrome()
-        list.focus()
+        syncTerminal(focus: inTerminal)
+        if !inTerminal { list.focus() }
     }
 
     /// Shows `t` in its list `l`.
@@ -709,7 +782,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         if t === tab {
             watch()
             updateChrome()
-            l.focus()
+            // a cd typed in the terminal moved the folder: the keyboard stays with the shell
+            if !terminalHasKeyboard { l.focus() }
         } else {
             // the other pane went elsewhere: its watch follows it
             watch()
@@ -1401,7 +1475,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         case .NotFound:
             return (String(localized: "“\(name)” can’t be found."), false)
         case .PermissionDenied:
-            return (String(localized: "rustyfiles can’t open “\(name)” because it doesn’t have permission. You can give it access in System Settings › Privacy & Security › Full Disk Access."), true)
+            return (String(localized: "Deep Files can’t open “\(name)” because it doesn’t have permission. You can give it access in System Settings › Privacy & Security › Full Disk Access."), true)
         default:
             return (String(localized: "“\(name)” can’t be opened: \(error.localizedDescription)"), false)
         }
@@ -1411,6 +1485,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         if dual && AppSettings.dualPanePaths { root.needsLayout = true }
         navBar.back.isEnabled = !tab.back.isEmpty
         navBar.forward.isEnabled = !tab.forward.isEmpty
+        titleBar.back.isEnabled = navBar.back.isEnabled
+        titleBar.forward.isEnabled = navBar.forward.isEnabled
         navBar.up.isEnabled = !tab.isHome && (tab.isSettings || tab.tagName != nil || tab.smartFolder != nil || tab.searchSpec != nil || tab.diskRoot != nil || tab.url.path != "/")
         if tab.isSettings {
             navBar.omnibar.breadcrumb.segments = [BreadcrumbView.Segment(title: String(localized: "Settings"), url: BrowserTab.settingsURL)]
@@ -1430,6 +1506,340 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         }
         navBar.omnibar.currentPath = tab.isPage || !tab.url.isFileURL ? "" : tab.url.path
         sidebar.selectedURL = tab.url
+        // the shell follows the folder view
+        // the tab shown has its terminals in the panel (a tab opened by ⌘T comes this way too), and the
+        // one with the keyboard follows the folder view
+        if terminalShown { syncTerminal() }
+    }
+
+    // MARK: terminal panel (rusty-deep)
+
+    /// The real folder the active pane shows, for the shell to be in: a search's or a disk usage
+    /// view's folder; none inside an archive, Home, Settings, a tag or a smart folder.
+    private var terminalFolder: URL? {
+        let t = tab
+        if let s = t.searchSpec { return s.root }
+        if let r = t.diskRoot { return r }
+        if t.isPage || t.archive != nil || t.tagName != nil || t.smartFolder != nil || !t.url.isFileURL { return nil }
+        return t.url
+    }
+
+    @objc func toggleTerminal(_ sender: Any?) {
+        if terminalShown { hideTerminal() } else { showTerminal(focus: true) }
+    }
+
+    /// ⌃` with the panel open but the keyboard in the folder view: into the terminal, not closed.
+    @objc func focusOrToggleTerminal(_ sender: Any?) {
+        if terminalShown && !terminalHasKeyboard, let t = terminalPanel.terminal {
+            window?.makeFirstResponder(t)
+        } else {
+            toggleTerminal(sender)
+        }
+    }
+
+    /// ⌘⇧↩ (Ghostty's toggle_split_zoom, in the user's config and in the View menu): the terminal
+    /// takes the whole window, and back.
+    @objc func toggleTerminalZoom(_ sender: Any?) {
+        if !terminalShown {
+            showTerminal(focus: true)
+            terminalZoomed = true
+        } else {
+            terminalZoomed.toggle()
+        }
+        if terminalZoomed, let t = terminalPanel.terminal { window?.makeFirstResponder(t) }
+        root.needsLayout = true
+    }
+
+    func showTerminal(focus: Bool) {
+        terminalShown = true
+        root.needsLayout = true
+        syncTerminal(focus: focus)
+    }
+
+    private func hideTerminal() {
+        let had = terminalHasKeyboard
+        terminalShown = false
+        terminalZoomed = false
+        terminalPanel.show(nil)
+        root.needsLayout = true
+        if had { list.focus() }
+    }
+
+    private func group(of owner: BrowserTab) -> TerminalGroup? {
+        terminals.first { $0.owner === owner }?.group
+    }
+
+    /// Puts the active tab's terminals in the panel, making them when the tab has none yet; the one
+    /// with the keyboard goes to the folder the view shows.
+    private func syncTerminal(focus: Bool = false) {
+        guard terminalShown, tabs.indices.contains(active) else { return }
+        let owner = tabs[active]
+        let g: TerminalGroup
+        if let existing = group(of: owner) {
+            g = existing
+            if let folder = terminalFolder { g.focused.cd(to: folder) }
+        } else {
+            g = TerminalGroup(directory: terminalFolder) { [weak self, weak owner] dir in
+                guard let self, let owner else { return TerminalView(directory: dir) }
+                return self.makeTerminal(in: dir, for: owner)
+            }
+            g.onEmpty = { [weak self, weak g] in
+                // the last terminal of the tab closed (exit, ⌘W): the panel closes; ⌃` starts a new shell
+                guard let self, let g, let i = self.terminals.firstIndex(where: { $0.group === g }) else { return }
+                let shown = self.terminalPanel.group === g
+                self.terminals.remove(at: i)
+                g.removeFromSuperview()
+                if shown { self.hideTerminal() }
+            }
+            terminals.append((owner, g))
+        }
+        if terminalPanel.group !== g { terminalPanel.show(g) }
+        root.needsLayout = true
+        if focus { g.focus(g.focused) }
+    }
+
+    /// A terminal of `owner`'s, wired to the window: its folder, its closing, Ghostty's actions.
+    private func makeTerminal(in dir: URL?, for owner: BrowserTab) -> TerminalView {
+        let term = TerminalView(directory: dir)
+        term.onPwd = { [weak self, weak owner, weak term] path in
+            // a cd in the shell: the folder view follows, when it is the terminal in charge of this tab
+            guard let self, let owner, let term, self.isShown(owner), self.group(of: owner)?.focused === term else { return }
+            self.follow(path)
+        }
+        term.onCatchUp = { [weak self, weak owner, weak term] in
+            // the prompt is back after a program (Claude Code…): the shell goes where the folder
+            // view went meanwhile; a tab not shown catches up when it is shown (syncTerminal)
+            guard let self, let owner, let term, self.isShown(owner), self.group(of: owner)?.focused === term,
+                  let folder = self.terminalFolder else { return }
+            term.cd(to: folder)
+        }
+        term.onFocus = { [weak self, weak owner, weak term] in
+            // a click (or ⌘[ ⌘]) into another split: the folder view goes where that shell is
+            guard let self, let owner, let term, let g = self.group(of: owner) else { return }
+            g.focused = term
+            if self.isShown(owner), let p = term.pwd { self.follow(p) }
+        }
+        term.onExit = { [weak self, weak owner, weak term] processAlive in
+            guard let self, let owner, let term, let g = self.group(of: owner) else { return }
+            // a running program closed by ⌘W asks first, when Ghostty's confirm-close-surface says so
+            if processAlive, let s = term.surface, ghostty_surface_needs_confirm_quit(s) {
+                let alert = NSAlert()
+                alert.messageText = String(localized: "Close this terminal?")
+                alert.informativeText = String(localized: "A program is still running in it.")
+                alert.addButton(withTitle: String(localized: "Close"))
+                alert.addButton(withTitle: String(localized: "Cancel"))
+                guard alert.runModal() == .alertFirstButtonReturn else { return }
+            }
+            g.close(term)
+        }
+        term.onAction = { [weak self, weak owner, weak term] action in
+            guard let self, let owner, let term, let g = self.group(of: owner) else { return false }
+            return self.terminalAction(action, from: term, in: g)
+        }
+        return term
+    }
+
+    private func isShown(_ owner: BrowserTab) -> Bool {
+        tabs.indices.contains(active) && tabs[active] === owner && terminalShown
+    }
+
+    /// The folder view goes to the shell's folder (when it is a folder, and not there already).
+    private func follow(_ path: String) {
+        let url = URL(fileURLWithPath: path).standardizedFileURL
+        guard url.path != terminalFolder?.standardizedFileURL.path else { return }
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue else { return }
+        navigate(to: url)
+    }
+
+    /// What Ghostty.app's windows do for the user's keys, done here: splits in the panel, zoom over
+    /// the window, rusty-deep's tabs for Ghostty's tabs (each tab has its own terminals already).
+    private func terminalAction(_ a: ghostty_action_s, from term: TerminalView, in g: TerminalGroup) -> Bool {
+        switch a.tag {
+        case GHOSTTY_ACTION_NEW_SPLIT:
+            let d: SplitDirection = switch a.action.new_split {
+            case GHOSTTY_SPLIT_DIRECTION_LEFT: .left
+            case GHOSTTY_SPLIT_DIRECTION_UP: .up
+            case GHOSTTY_SPLIT_DIRECTION_DOWN: .down
+            default: .right
+            }
+            g.focused = term
+            g.split(d)
+            return true
+        case GHOSTTY_ACTION_GOTO_SPLIT:
+            g.focused = term
+            return g.goto(a.action.goto_split)
+        case GHOSTTY_ACTION_RESIZE_SPLIT:
+            g.focused = term
+            return g.resize(a.action.resize_split)
+        case GHOSTTY_ACTION_EQUALIZE_SPLITS:
+            g.equalize()
+            return true
+        case GHOSTTY_ACTION_TOGGLE_SPLIT_ZOOM:
+            toggleTerminalZoom(nil)
+            return true
+        case GHOSTTY_ACTION_NEW_TAB:
+            // a new tab in the shell's folder (Ghostty's window-inherit-working-directory), with the
+            // keyboard in its terminal
+            let url = term.pwd.map { URL(fileURLWithPath: $0) } ?? terminalFolder ?? FileManager.default.homeDirectoryForCurrentUser
+            openTab(url, activate: true)
+            syncTerminal(focus: true)
+            return true
+        case GHOSTTY_ACTION_CLOSE_TAB:
+            switch a.action.close_tab_mode {
+            case GHOSTTY_ACTION_CLOSE_TAB_MODE_OTHER: closeTabs(tabs.indices.filter { $0 != active })
+            case GHOSTTY_ACTION_CLOSE_TAB_MODE_RIGHT: closeTabs(tabs.indices.filter { $0 > active })
+            default: closeTab(at: active)
+            }
+            return true
+        case GHOSTTY_ACTION_GOTO_TAB:
+            let n = Int(a.action.goto_tab.rawValue)
+            let i: Int = switch n {
+            case Int(GHOSTTY_GOTO_TAB_PREVIOUS.rawValue): (active - 1 + tabs.count) % tabs.count
+            case Int(GHOSTTY_GOTO_TAB_NEXT.rawValue): (active + 1) % tabs.count
+            case Int(GHOSTTY_GOTO_TAB_LAST.rawValue): tabs.count - 1
+            default: min(max(n, 1), tabs.count) - 1
+            }
+            if i != active { activate(i) }
+            return true
+        case GHOSTTY_ACTION_NEW_WINDOW:
+            AppDelegate.shared.newWindow(nil)
+            return true
+        case GHOSTTY_ACTION_CLOSE_WINDOW:
+            window?.performClose(nil)
+            return true
+        case GHOSTTY_ACTION_CLOSE_ALL_WINDOWS:
+            NSApp.windows.filter { $0.windowController is BrowserWindowController }.forEach { $0.performClose(nil) }
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// RF_DEMO_TERMINAL: the folder view moves (the shell must follow), then a cd is typed in the
+    /// shell (the folder view must follow), then a program runs (the shell must be left alone).
+    func demoTerminal() {
+        func say(_ s: String) { FileHandle.standardOutput.write(Data((s + "\n").utf8)) }
+        func shellCwd(_ pid: UInt64) -> String {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof")
+            p.arguments = ["-a", "-p", String(pid), "-d", "cwd", "-Fn"]
+            let out = Pipe()
+            p.standardOutput = out
+            try? p.run()
+            p.waitUntilExit()
+            let s = String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            return s.split(separator: "\n").last.map { String($0.dropFirst()) } ?? "?"
+        }
+        func type(_ text: String) {
+            guard let s = terminalPanel.terminal?.surface else { return }
+            let a = "text:" + text.utf8.map { String(format: "\\x%02x", $0) }.joined()
+            _ = a.withCString { ghostty_surface_binding_action(s, $0, UInt(strlen($0))) }
+        }
+        showTerminal(focus: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [self] in
+            guard let t = terminalPanel.terminal, let s = t.surface else { say("FAIL: no terminal"); exit(1) }
+            let pid = ghostty_surface_foreground_pid(s)
+            say("1 start: folder=\(tab.url.path) shell=\(shellCwd(pid)) idle=\(t.shellIsIdle)")
+            navigate(to: URL(fileURLWithPath: "/usr/share"))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [self] in
+                say("2 folder view -> /usr/share: shell=\(shellCwd(pid))")
+                type("cd /private/tmp\r")
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [self] in
+                    say("3 typed cd /private/tmp: folder=\(tab.url.path) keyboardInTerminal=\(terminalHasKeyboard)")
+                    // RF_DEMO_PROGRAM: a program to run instead of sleep (e.g. claude, vim); RF_DEMO_QUIT
+                    // is typed to end it (default: ⌃C twice)
+                    let env = ProcessInfo.processInfo.environment
+                    let program = env["RF_DEMO_PROGRAM"]
+                    let wait: Double = program == nil ? 0.8 : 6
+                    type((program ?? "sleep 3") + "\r")
+                    DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [self] in
+                        say("4 program running: idle=\(t.shellIsIdle)")
+                        navigate(to: URL(fileURLWithPath: "/usr/bin"))
+                        if program != nil {
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { type(env["RF_DEMO_QUIT"].map { $0.replacingOccurrences(of: "\\r", with: "\r") } ?? "\u{03}") }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { if env["RF_DEMO_QUIT"] == nil { type("\u{03}") } }
+                        }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { [self] in
+                            let caught = shellCwd(pid) == "/usr/bin"
+                            say("5 folder moved to /usr/bin while busy, after the prompt is back: folder=\(tab.url.path) shell=\(shellCwd(pid)) \(caught ? "OK" : "FAIL")")
+                            // the program is gone: the next folder change must reach the shell again
+                            navigate(to: URL(fileURLWithPath: "/usr/lib"))
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [self] in
+                                let ok = shellCwd(pid) == "/usr/lib"
+                                say("6 folder view -> /usr/lib after the program ended: shell=\(shellCwd(pid)) \(ok ? "OK" : "FAIL")")
+                                exit(ok && caught ? 0 : 1)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// RF_DEMO_KEYS: the user's Ghostty keys pressed for real (through NSApp.sendEvent, as the
+    /// keyboard does), each followed by what it did.
+    func demoKeys() {
+        func say(_ s: String) { FileHandle.standardOutput.write(Data((s + "\n").utf8)) }
+        func key(_ chars: String, _ code: UInt16, _ mods: NSEvent.ModifierFlags) {
+            guard let w = window, let e = NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: mods, timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: w.windowNumber, context: nil, characters: chars, charactersIgnoringModifiers: chars,
+                isARepeat: false, keyCode: code) else { return }
+            // AppKit's order for a key in the key window: the views (performKeyEquivalent), the menu
+            // bar, then the first responder's keyDown. Done by hand: a process started from a shell
+            // may not become the active app, and then NSApp.sendEvent skips the first two.
+            if w.performKeyEquivalent(with: e) { return }
+            if NSApp.mainMenu?.performKeyEquivalent(with: e) == true { return }
+            w.sendEvent(e)
+        }
+        var n: Int { terminalPanel.group?.terminals.count ?? 0 }
+        var focusIndex: Int { terminalPanel.group.flatMap { g in g.terminals.firstIndex { $0 === g.focused } } ?? -1 }
+        let steps: [(String, () -> Void, () -> String)] = [
+            ("start", {}, { "terminals=\(n) keyboardInTerminal=\(self.terminalHasKeyboard)" }),
+            ("⌘D new_split:right", { key("d", 2, .command) }, { "terminals=\(n) focused=#\(focusIndex)" }),
+            ("⌘⇧D new_split:down", { key("D", 2, [.command, .shift]) }, { "terminals=\(n) focused=#\(focusIndex)" }),
+            ("⌘[ goto_split:previous", { key("[", 33, .command) }, { "focused=#\(focusIndex)" }),
+            ("⌘⇧↩ toggle_split_zoom", { key("\r", 36, [.command, .shift]) }, { "zoomed=\(self.terminalZoomed) folderViewHidden=\(self.leftList.card.isHidden)" }),
+            ("⌘⇧↩ again", { key("\r", 36, [.command, .shift]) }, { "zoomed=\(self.terminalZoomed) folderViewHidden=\(self.leftList.card.isHidden)" }),
+            ("⌘⇧R reload_config", { key("R", 15, [.command, .shift]) }, { "terminals=\(n) (still running)" }),
+            ("⌘T new_tab", { key("t", 17, .command) }, { "tabs=\(self.tabs.count) active=\(self.active) terminals in this tab=\(n) keyboardInTerminal=\(self.terminalHasKeyboard)" }),
+            ("⌘1 goto_tab:1", { key("1", 18, .command) }, { "active=\(self.active) terminals=\(n)" }),
+            ("⌘W close_surface", { key("w", 13, .command) }, { "tabs=\(self.tabs.count) terminals=\(n)" }),
+        ]
+        showTerminal(focus: true)
+        // RF_DEMO_KEYS=quit: only ⌘Q, with the keyboard in the terminal; the app must be gone 3 s later
+        if ProcessInfo.processInfo.environment["RF_DEMO_KEYS"] == "quit" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                say("⌘Q with keyboardInTerminal=\(self.terminalHasKeyboard)")
+                key("q", 12, .command)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { say("FAIL: still running after ⌘Q"); exit(1) }
+            }
+            return
+        }
+        func run(_ i: Int) {
+            // RF_DEMO_KEYS=splits: stops after the splits, for RF_SNAPSHOT to draw them
+            if ProcessInfo.processInfo.environment["RF_DEMO_KEYS"] == "splits" && i == 3 { return }
+            guard i < steps.count else { exit(0) }
+            steps[i].1()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                say("\(steps[i].0): \(steps[i].2())")
+                run(i + 1)
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { run(0) }
+    }
+
+    /// The shells of tabs that are gone (closed, torn off into another window) end with them.
+    private func pruneTerminals() {
+        let gone = terminals.filter { e in !tabs.contains { $0 === e.owner } }
+        guard !gone.isEmpty else { return }
+        for e in gone {
+            if terminalPanel.group === e.group { terminalPanel.show(nil) }
+            e.group.closeAll()
+            e.group.removeFromSuperview()
+        }
+        terminals.removeAll { e in !tabs.contains { $0 === e.owner } }
     }
 
     private func submitPath(_ text: String) {
@@ -1644,6 +2054,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         for c in AppDelegate.shared.controllers where c !== self { c.list.previewShown = list.previewShown }
     }
 
+    /// The address row and the command bar, hidden or shown in every window (rusty-deep).
+    @objc func toggleTopBar(_ sender: Any?) {
+        AppSettings.topBarHidden.toggle()
+    }
+
     @objc func toggleSidebar(_ sender: Any?) {
         sidebarShown.toggle()
         UserDefaults.standard.set(!sidebarShown, forKey: "sidebarHidden")
@@ -1652,7 +2067,25 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         let selected = !list.selectedNames.isEmpty
+        // The keyboard is in the terminal: the items that act on the selected files are off, so
+        // their keys (⌘⌫, F2, ⌘↓, F6…) go to the shell and never trash or rename a file by accident.
+        if terminalHasKeyboard {
+            switch item.action {
+            case #selector(openSelection(_:)), #selector(cut(_:)), #selector(moveToTrash(_:)), #selector(rename(_:)),
+                #selector(duplicate(_:)), #selector(toggleQuickLook(_:)), #selector(addToShelf(_:)), #selector(showProperties(_:)),
+                #selector(copyToOtherPane(_:)), #selector(moveToOtherPane(_:)), #selector(showPackageContents(_:)),
+                #selector(switchPane(_:)), #selector(newFolder(_:)), #selector(toggleAllGroups(_:)):
+                return false
+            default: break
+            }
+        }
         switch item.action {
+        case #selector(toggleTerminalZoom(_:)):
+            item.title = terminalShown && terminalZoomed ? String(localized: "Unzoom Terminal") : String(localized: "Zoom Terminal")
+            return true
+        case #selector(toggleTerminal(_:)), #selector(focusOrToggleTerminal(_:)):
+            item.title = terminalShown ? String(localized: "Hide Terminal") : String(localized: "Show Terminal")
+            return true
         case #selector(goBack(_:)): return !tab.back.isEmpty
         case #selector(goForward(_:)): return !tab.forward.isEmpty
         case #selector(goUp(_:)): return tab.url.path != "/"
@@ -1703,6 +2136,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         case #selector(showProperties(_:)): return list.archiveIsNil && list.url != nil
         case #selector(togglePreviewPane(_:)):
             item.title = list.previewShown ? String(localized: "Hide Preview") : String(localized: "Show Preview")
+            return true
+        case #selector(toggleTopBar(_:)):
+            item.title = AppSettings.topBarHidden ? String(localized: "Show Top Bar") : String(localized: "Hide Top Bar")
             return true
         case #selector(toggleSidebar(_:)):
             item.title = sidebarShown ? String(localized: "Hide Sidebar") : String(localized: "Show Sidebar")

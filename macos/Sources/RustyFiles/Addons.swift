@@ -42,7 +42,7 @@ enum Addons {
 
     static var root: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("rustyfiles", isDirectory: true).appendingPathComponent("addons", isDirectory: true)
+            .appendingPathComponent("Deep Files", isDirectory: true).appendingPathComponent("addons", isDirectory: true)
     }
 
     /// The add-on list. Blocks: off the main thread.

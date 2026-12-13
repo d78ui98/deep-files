@@ -39,6 +39,8 @@ enum Updater {
     }
 
     static func start() {
+        // rusty-deep: a fork never updates itself from rustyfiles' releases (it would become upstream's app)
+        return
         // test copies (snapshots, the self-test) never look
         let env = ProcessInfo.processInfo.environment
         guard env["RF_SNAPSHOT"] == nil, env["RF_SELFTEST"] == nil, env["RF_NOFERRY"] == nil else { return }
@@ -53,6 +55,8 @@ enum Updater {
 
     /// Looks (and downloads), off the main thread. A check asked for by hand says what it found.
     static func check(manual: Bool) {
+        // rusty-deep: see start()
+        return
         guard !checking else { return }
         checking = true
         changed()
@@ -91,8 +95,8 @@ enum Updater {
         switch state {
         case .none: return String(localized: "Version \(version)")
         case .notInstalled: return String(localized: "This copy was not installed from a release, so it does not update itself.")
-        case .upToDate: return String(localized: "rustyfiles \(version) is the newest version.")
-        case .ready(let v): return String(localized: "rustyfiles \(v) is downloaded and installs when rustyfiles restarts.")
+        case .upToDate: return String(localized: "Deep Files \(version) is the newest version.")
+        case .ready(let v): return String(localized: "Deep Files \(v) is downloaded and installs when Deep Files restarts.")
         case .failed(let m): return String(localized: "The update check failed: \(m)")
         }
     }

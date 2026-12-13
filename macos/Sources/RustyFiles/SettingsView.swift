@@ -88,7 +88,7 @@ enum SettingsContent {
             return [
                 .card(
                     title: String(localized: "Language"),
-                    detail: String(localized: "Takes effect when rustyfiles opens again."),
+                    detail: String(localized: "Takes effect when Deep Files opens again."),
                     icon: "languages",
                     control: .choice(
                         options: [("system", String(localized: "System"))] + AppSettings.languages,
@@ -203,45 +203,19 @@ enum SettingsContent {
         case .about:
             func open(_ s: String) -> () -> Void { { if let u = URL(string: s) { NSWorkspace.shared.open(u) } } }
             return [
-                .card(title: "rustyfiles", detail: String(localized: "A file manager that never freezes. Written in Rust."), icon: "info", control: .value(String(localized: "Version \(Updater.version)"))),
-                .section(String(localized: "Updates")),
+                .card(title: "Deep Files", detail: String(localized: "A file manager with a Ghostty terminal under the folders."), icon: "info", control: .value(String(localized: "Version \(Updater.version)"))),
+                // Deep Files is a fork: the credit and the licence go with it (MIT)
+                .section(String(localized: "Based on Deep Files")),
                 .card(
-                    title: Updater.summary, detail: nil, icon: "refresh-cw",
-                    control: .buttons(Updater.ready != nil
-                        ? [(String(localized: "Restart to update"), { Updater.restart() })]
-                        : [(String(localized: "Check for updates"), { Updater.check(manual: true) })])),
-                .card(
-                    title: String(localized: "Download updates by themselves"), detail: String(localized: "Looks soon after start and every two hours; a new version installs when rustyfiles restarts."), icon: "download",
-                    control: .toggle(get: { AppSettings.autoUpdate }, set: { AppSettings.autoUpdate = $0 })),
-                .card(
-                    title: String(localized: "Beta versions"), detail: String(localized: "Pre-releases arrive as updates too. A beta installed by hand takes the next betas anyway."), icon: "flask-conical",
-                    control: .toggle(get: { AppSettings.betaUpdates }, set: { AppSettings.betaUpdates = $0 })),
-                .section("GitHub"),
-                .card(
-                    title: String(localized: "Star it on GitHub"), detail: String(localized: "If rustyfiles is useful to you, it helps others find it too."), icon: "star",
-                    control: .buttons([(String(localized: "Star"), { NSWorkspace.shared.open(Support.repo) })])),
-                .card(
-                    title: String(localized: "Buy a coffee for the developer"), detail: String(localized: "I build rustyfiles on my own; every bit of support helps me keep going."), icon: "coffee",
-                    control: .buttons([(String(localized: "Buy me a coffee"), { NSWorkspace.shared.open(Support.donate) })])),
-                .card(
-                    title: String(localized: "Report a bug or suggest something"), detail: nil, icon: "message-square",
-                    control: .buttons([(String(localized: "Open"), { NSWorkspace.shared.open(Support.issues) })])),
-                .card(
-                    title: String(localized: "Release notes"), detail: nil, icon: "scroll-text",
-                    control: .buttons([(String(localized: "Open"), { NSWorkspace.shared.open(Support.releases) })])),
-                .section(String(localized: "Community")),
-                .card(
-                    title: String(localized: "Links"), detail: nil, icon: "globe",
-                    control: .buttons([
-                        ("GitHub", open("https://github.com/gelenmedya/rustyfiles")),
-                        (String(localized: "Website"), open("https://rustyfiles.com")),
-                        ("Discord", open("https://discord.gg/K2banZ36zJ")),
-                    ])),
+                    title: String(localized: "Deep Files, by Özer Güzel"),
+                    detail: String(localized: "Deep Files is built on Deep Files, under the MIT licence. The terminal is Ghostty (MIT)."),
+                    icon: "globe",
+                    control: .buttons([("GitHub", open("https://github.com/gelenmedya/rustyfiles"))])),
                 .section(String(localized: "Open source")),
                 .table(
                     title: String(localized: "Third-party libraries"), detail: nil, icon: "library",
                     entries: [
-                        ("Velopack", "MIT", nil), ("UniFFI", "MPL-2.0", nil), ("Lucide icons", "ISC", nil),
+                        ("rustyfiles", "MIT", nil), ("Ghostty (libghostty)", "MIT", nil), ("Velopack", "MIT", nil), ("UniFFI", "MPL-2.0", nil), ("Lucide icons", "ISC", nil),
                         ("zip, sevenz-rust2, tar, flate2, zstd, bzip2, lzma-rust2", "MIT / Apache-2.0", nil), ("rayon, serde, chrono", "MIT / Apache-2.0", nil),
                     ],
                     empty: "", rowActions: [], buttons: []),
@@ -257,7 +231,7 @@ extension SettingsContent {
         var rows: [SettingsRow] = [
             .section(String(localized: "Startup")),
             .card(
-                title: String(localized: "When rustyfiles starts"), detail: nil, icon: "power",
+                title: String(localized: "When Deep Files starts"), detail: nil, icon: "power",
                 control: .choice(
                     options: [
                         ("resume", String(localized: "Continue where you left off")), ("home", String(localized: "Open a new tab")),
@@ -1355,7 +1329,7 @@ enum FerryPage {
         var rows: [SettingsRow] = [
             .card(
                 title: String(localized: "Use Ferry"),
-                detail: String(localized: "rustyfiles on the same network find each other; files go encrypted straight from device to device, with no server or account. When you turn it on, macOS may ask to let rustyfiles find devices on your local network: allow it."),
+                detail: String(localized: "Deep Files on the same network find each other; files go encrypted straight from device to device, with no server or account. When you turn it on, macOS may ask to let Deep Files find devices on your local network: allow it."),
                 icon: "send",
                 control: .toggle(get: { FerrySettings.enabled }, set: { FerrySettings.enabled = $0 })),
         ]
@@ -1394,7 +1368,7 @@ enum FerryPage {
         if svc.peers.isEmpty {
             rows.append(.card(
                 title: String(localized: "No devices yet"),
-                detail: String(localized: "rustyfiles must be open on the other device, with Ferry on. A device you haven’t paired with is listed only while its visibility is Everyone."),
+                detail: String(localized: "Deep Files must be open on the other device, with Ferry on. A device you haven’t paired with is listed only while its visibility is Everyone."),
                 icon: "wifi", control: .none))
         }
         for peer in svc.peers {

@@ -205,6 +205,9 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     var onFilter: ((String) -> Void)?
     /// Enter in the filter: the folder and every folder under it are searched.
     var onSearch: ((String) -> Void)?
+    /// The box opened (path, filter) or went back to the breadcrumb: with the top bar hidden, the
+    /// window shows the address row while the box is open (rusty-deep).
+    var onModeChange: ((Mode) -> Void)?
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -268,6 +271,7 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
 
     func begin(_ m: Mode) {
         mode = m
+        onModeChange?(m)
         breadcrumb.isHidden = true
         field.isHidden = false
         searchButton.isOn = m == .filter
@@ -296,6 +300,7 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     func end() {
         if mode == .filter { onFilter?("") }
         mode = .breadcrumb
+        onModeChange?(.breadcrumb)
         field.isHidden = true
         breadcrumb.isHidden = false
         searchButton.isOn = false
@@ -338,12 +343,11 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     }
 }
 
-/// The 48 px row under the tabs: sidebar toggle · back · forward · up · refresh · address
+/// The 48 px row under the tabs: back · forward · up · refresh · address
 /// pill · status centre. (On Windows the toggle is in the title bar's lead column; here the
 /// window buttons are there.)
 @MainActor
 final class NavBarView: FlippedView {
-    let sidebarToggle = IconButton(icon: "panel-left", size: NSSize(width: 32, height: 32), tooltip: String(localized: "Show or hide the sidebar"))
     let back = IconButton(icon: "arrow-left", size: NSSize(width: 32, height: 32), tooltip: String(localized: "Back"))
     let forward = IconButton(icon: "arrow-right", size: NSSize(width: 32, height: 32), tooltip: String(localized: "Forward"))
     let up = IconButton(icon: "arrow-up", size: NSSize(width: 32, height: 32), tooltip: String(localized: "Up"))
@@ -353,7 +357,7 @@ final class NavBarView: FlippedView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        [sidebarToggle, back, forward, up, refresh, omnibar, statusCenter].forEach(addSubview)
+        [back, forward, up, refresh, omnibar, statusCenter].forEach(addSubview)
     }
 
     @available(*, unavailable)
@@ -364,7 +368,9 @@ final class NavBarView: FlippedView {
         // px_2, gap_1; the pill is flex with mx_1
         let h = bounds.height
         var x: CGFloat = 8
-        for b in [sidebarToggle, back, forward, up, refresh] {
+        // rusty-deep: the sidebar toggle is in the title bar, by the window buttons, where it stays
+        // whether this row is shown or not
+        for b in [back, forward, up, refresh] {
             b.frame = NSRect(x: x, y: (h - 32) / 2, width: 32, height: 32)
             x += 32 + 4
         }

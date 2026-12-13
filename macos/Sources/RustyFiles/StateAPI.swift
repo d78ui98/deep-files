@@ -16,7 +16,7 @@ enum StateAPI {
     static let selectionMost = 10_000
 
     nonisolated static var socketPath: String {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("rustyfiles", isDirectory: true)
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Deep Files", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let path = dir.appendingPathComponent("state.sock").path
         // a socket's path has a short limit (104 bytes): a very long home folder uses the user's own temporary folder

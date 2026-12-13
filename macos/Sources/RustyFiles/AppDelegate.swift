@@ -89,6 +89,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if fold == "all" { list.toggleAllGroups() } else { list.toggleGroup(fold) }
             }
         }
+        // RF_DEMO_TERMINAL (development, rusty-deep): checks the terminal panel both ways, prints, quits
+        if ProcessInfo.processInfo.environment["RF_DEMO_TERMINAL"] != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.controllers.first?.demoTerminal() }
+        }
+        // RF_DEMO_KEYS (development, rusty-deep): the Ghostty keys pressed for real, prints, quits
+        if ProcessInfo.processInfo.environment["RF_DEMO_KEYS"] != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.controllers.first?.demoKeys() }
+        }
+        // RF_DEMO_PEEK (development, rusty-deep): Go to Path (⌘L), for seeing the hidden top bar come back
+        if ProcessInfo.processInfo.environment["RF_DEMO_PEEK"] != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.controllers.first?.focusAddress(nil) }
+        }
         // RF_DEMO_GO=<path> (development): the list scrolled to its end, then that place opened
         if let go = ProcessInfo.processInfo.environment["RF_DEMO_GO"] {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
@@ -284,7 +296,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.activate()
             let a = NSAlert()
             a.messageText = String(localized: "Torrents and magnet links are downloaded with HyperDownload")
-            a.informativeText = String(localized: "HyperDownload is a free add-on of rustyfiles. Install it in Settings › Add-ons, then open the link again.")
+            a.informativeText = String(localized: "HyperDownload is a free add-on of Deep Files. Install it in Settings › Add-ons, then open the link again.")
             a.addButton(withTitle: String(localized: "Open Add-ons"))
             a.addButton(withTitle: String(localized: "Cancel"))
             if a.runModal() == .alertFirstButtonReturn {

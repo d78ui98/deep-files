@@ -45,17 +45,17 @@ enum MainMenu {
     private typealias W = BrowserWindowController
 
     private static func appMenu() -> NSMenu {
-        let m = NSMenu(title: "rustyfiles")
-        m.addItem(item(String(localized: "About rustyfiles"), #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
+        let m = NSMenu(title: "Deep Files")
+        m.addItem(item(String(localized: "About Deep Files"), #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
         m.addItem(item(String(localized: "Check for Updates…"), #selector(AppDelegate.checkForUpdates(_:))))
         m.addItem(.separator())
         m.addItem(item(String(localized: "Settings…"), #selector(W.openSettings(_:)), ","))
         m.addItem(.separator())
-        m.addItem(item(String(localized: "Hide rustyfiles"), #selector(NSApplication.hide(_:)), "h"))
+        m.addItem(item(String(localized: "Hide Deep Files"), #selector(NSApplication.hide(_:)), "h"))
         m.addItem(item(String(localized: "Hide Others"), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]))
         m.addItem(item(String(localized: "Show All"), #selector(NSApplication.unhideAllApplications(_:))))
         m.addItem(.separator())
-        m.addItem(item(String(localized: "Quit rustyfiles"), #selector(NSApplication.terminate(_:)), "q"))
+        m.addItem(item(String(localized: "Quit Deep Files"), #selector(NSApplication.terminate(_:)), "q"))
         return m
     }
 
@@ -122,7 +122,11 @@ enum MainMenu {
         m.addItem(item(String(localized: "Collapse / Expand All Groups"), #selector(W.toggleAllGroups(_:)), "g", [.control, .shift]))
         m.addItem(.separator())
         m.addItem(item(String(localized: "Hide Sidebar"), #selector(W.toggleSidebar(_:)), "s", [.command, .control]))
+        m.addItem(item(String(localized: "Hide Top Bar"), #selector(W.toggleTopBar(_:)), "t", [.command, .option]))
         m.addItem(item(String(localized: "Show Preview"), #selector(W.togglePreviewPane(_:)), "p", [.command, .shift]))
+        // rusty-deep: the terminal panel under the folder view (⌃`, as in VS Code; ⌘` is macOS's own)
+        m.addItem(item(String(localized: "Show Terminal"), #selector(W.focusOrToggleTerminal(_:)), "`", [.control]))
+        m.addItem(item(String(localized: "Zoom Terminal"), #selector(W.toggleTerminalZoom(_:)), "\r", [.command, .shift]))
         m.addItem(item(String(localized: "Show Shelf"), #selector(W.toggleShelf(_:)), "s", [.command, .option]))
         m.addItem(item(String(localized: "Show Bookmarks Bar"), #selector(W.toggleBookmarksBar(_:)), "b", [.command, .shift]))
         m.addItem(item(String(localized: "Bookmark This Folder"), #selector(W.bookmarkThisFolder(_:)), "b", [.command, .control]))

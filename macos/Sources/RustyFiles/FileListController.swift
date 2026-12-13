@@ -122,7 +122,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     private static var savePending = false
 
     private static var folderSizesFile: URL {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("rustyfiles", isDirectory: true)
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Deep Files", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("folder_sizes.json")
     }
@@ -397,7 +397,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         // the pane takes the right of the card, under the command bar, beside the list and its
         // status bar; it never leaves the list less than 320 wide
         // Appearance › Show the command bar / status bar
-        let barH = AppSettings.showCommandBar ? Metrics.commandBarHeight : 0
+        let barH = AppSettings.showCommandBar && !AppSettings.topBarHidden ? Metrics.commandBarHeight : 0
         let statusH = AppSettings.showStatusBar ? Metrics.statusBarHeight : 0
         commandBar.isHidden = barH == 0 || pageShown
         status.isHidden = statusH == 0 || pageShown
@@ -832,7 +832,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             applyScrollBars()
         case "previewDetails":
             previewPane.needsLayout = true
-        case "showCommandBar", "showStatusBar", "previewPosition", "toolbarHidden", "toolbarAdded":
+        case "showCommandBar", "showStatusBar", "previewPosition", "toolbarHidden", "toolbarAdded", "topBarHidden":
             commandBar.needsLayout = true
             card.needsLayout = true
         case "listBackground", "listImage", "listImageVisibility":
@@ -1912,7 +1912,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         if known.count == 1, let o = TrashBin.origin(of: known[0]) {
             back.title = String(localized: "Put Back to “\(o.deletingLastPathComponent().lastPathComponent)”")
         }
-        if known.isEmpty { back.toolTip = String(localized: "Moved to the Trash outside rustyfiles: Finder can put it back.") }
+        if known.isEmpty { back.toolTip = String(localized: "Moved to the Trash outside Deep Files: Finder can put it back.") }
         b.add(String(localized: "Delete Immediately…"), "eraser") { [weak self] in self?.deleteImmediately(urls) }
         b.separator()
         b.add(String(localized: "Quick Look"), "eye", key: " ", mods: []) { [weak self] in self?.toggleQuickLook() }
