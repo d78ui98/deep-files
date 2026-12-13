@@ -18,6 +18,7 @@
 </p>
 
 <p align="center">
+  <a href="https://d78ui98.github.io/deep-files/"><b>Website</b></a> ·
   <a href="#download">Download</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#keyboard">Keyboard</a> ·
