@@ -5,7 +5,7 @@
 <h1 align="center">Deep Files</h1>
 
 <p align="center">
-  <b>A macOS file manager with a real terminal built in.</b><br>
+  <b>A Finder alternative for macOS with a real terminal built in.</b><br>
   Folders on top, a <a href="https://ghostty.org">Ghostty</a> terminal underneath, always in the same folder.
 </p>
 
@@ -31,6 +31,13 @@
 <p align="center">
   <img src="docs/deep/terminal-panel.png" alt="Deep Files: the folder view on top, a Ghostty terminal in the same folder underneath" width="820">
 </p>
+
+Deep Files is a fast, open-source **file manager for macOS** and a **Finder replacement** for developers.
+It puts a GPU-accelerated **Ghostty terminal** inside the file browser and keeps the two in sync: open a
+folder and the shell `cd`s there, `cd` in the shell and the folder view follows. It has **tabs**,
+**dual pane**, a **command palette**, **Quick Look**, folder sizes, bulk rename, and an **archive manager**
+that opens zip files like folders. The core is written in **Rust**, the app in **Swift** and AppKit, and it
+runs natively on **Apple silicon**.
 
 <table>
   <tr>
@@ -154,6 +161,30 @@ Run [`scripts/bench-vs-finder.sh`](scripts/bench-vs-finder.sh) to get the number
   `cd` around (even inside Claude Code) and check the folders and the shell stay in sync.
 - **Plays nice with rustyfiles.** Its own bundle ID, settings and data folder, so both apps can
   be installed side by side.
+
+## FAQ
+
+**Is there a Finder alternative with a built-in terminal?**
+Yes, that's what Deep Files is: a native macOS file manager with a full Ghostty terminal panel that
+follows the folder you're in, and a folder view that follows the shell.
+
+**Does it work with Claude Code, Codex, vim or other terminal programs?**
+Yes. It's a real terminal, so anything that runs in Ghostty runs here. While a program is busy, Deep Files
+never types into it; the folder sync catches up when the shell prompt comes back.
+
+**How is it different from terminal file managers like yazi, nnn, lf or ranger?**
+Those run inside a terminal. Deep Files is the other way round: a graphical Mac file manager, with
+Quick Look, drag and drop and thumbnails, that has a terminal inside it.
+
+**How is it different from Path Finder, ForkLift, Commander One or other Finder replacements?**
+It's free and open source (MIT), and it's the one built around a real terminal: Ghostty, with your own
+config, splits and keybinds, kept in the same folder as the file browser.
+
+**Does it use my Ghostty config?**
+Yes. `~/.config/ghostty/config` applies as-is: theme, font, keybinds and splits.
+
+**Is it free?**
+Yes, free and open source under the MIT licence.
 
 ## Credits
 
