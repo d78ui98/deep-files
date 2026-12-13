@@ -1,26 +1,94 @@
-# Deep Files
+<p align="center">
+  <img src="docs/deep/logo.png" alt="Deep Files logo" width="160">
+</p>
 
-A macOS file manager with a real terminal built in: folders on top, a [Ghostty](https://ghostty.org)
-terminal underneath, and the two stay in the same folder.
+<h1 align="center">Deep Files</h1>
+
+<p align="center">
+  <b>A macOS file manager with a real terminal built in.</b><br>
+  Folders on top, a <a href="https://ghostty.org">Ghostty</a> terminal underneath, always in the same folder.
+</p>
+
+<p align="center">
+  <img alt="macOS 26+" src="https://img.shields.io/badge/macOS-26%2B-111111?style=flat-square&logo=apple&logoColor=white">
+  <img alt="Apple silicon and Intel" src="https://img.shields.io/badge/Apple_silicon_%7C_Intel-1E6FE8?style=flat-square">
+  <img alt="Rust core" src="https://img.shields.io/badge/core-Rust-B7410E?style=flat-square&logo=rust&logoColor=white">
+  <img alt="Swift app" src="https://img.shields.io/badge/app-Swift-F05138?style=flat-square&logo=swift&logoColor=white">
+  <img alt="Ghostty terminal" src="https://img.shields.io/badge/terminal-Ghostty-3551F3?style=flat-square">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2EA043?style=flat-square"></a>
+</p>
+
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#keyboard">Keyboard</a> ·
+  <a href="#build-and-install">Build</a> ·
+  <a href="#where-things-are">Code map</a> ·
+  <a href="#credits-and-licence">Credits</a>
+</p>
+
+---
 
 Deep Files is a personal fork of [rustyfiles](https://github.com/gelenmedya/rustyfiles) by Özer Güzel.
-Everything rustyfiles does (tabs, dual panes, archives that open like folders, Quick Look on
-<kbd>Space</kbd>, a Rust core that never waits on the disk) still works. On top of it, Deep Files adds:
+Everything rustyfiles does still works: tabs, dual panes, archives that open like folders, Quick Look
+on <kbd>Space</kbd>, and a Rust core that never waits on the disk. Deep Files adds a terminal that
+moves with you.
 
-- **A Ghostty terminal panel** under the folder view, open by default. Drag the divider to resize it;
-  double-click it for the default height.
-- **Folder and shell follow each other.** Open a folder and the shell `cd`s there; `cd` in the shell
-  and the folder view follows. Nothing is typed into a busy shell: while a program runs (Claude
-  Code, vim, a build), the shell is left alone, and when its prompt comes back it goes to the folder
-  the view moved to meanwhile.
-- **Your Ghostty config and shortcuts.** `~/.config/ghostty/config` (theme, font, keybinds) applies,
-  including splits, zoom and tabs (see below).
-- **One shell per tab.** Each tab keeps its own terminals while you switch between tabs.
-- **Hide Top Bar** (<kbd>⌥⌘T</kbd>): hides the address row and command bar to give the files and
-  terminal more room. Back and Forward move up beside the tabs. The sidebar and top bar toggles
-  sit next to the window buttons and stay in the same place either way.
+## Features
 
-The original rustyfiles README is in the [rustyfiles repository](https://github.com/gelenmedya/rustyfiles#readme).
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🖥️ Ghostty under your folders</h3>
+      A full Ghostty terminal panel sits below the folder view, open by default. Drag the divider to
+      resize it, or double-click it for the default height.
+    </td>
+    <td width="50%" valign="top">
+      <h3>🔁 Folder ↔ shell sync</h3>
+      Open a folder and the shell <code>cd</code>s there. <code>cd</code> in the shell and the folder
+      view follows. A busy shell (Claude Code, vim, a build) is never typed into: it catches up when
+      its prompt comes back.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>⚙️ Your Ghostty config</h3>
+      <code>~/.config/ghostty/config</code> applies as-is: theme, font, keybinds, splits, zoom and tabs.
+    </td>
+    <td valign="top">
+      <h3>🗂️ One shell per tab</h3>
+      Each tab keeps its own terminals and splits while you switch between tabs.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>🔍 Zoom the terminal</h3>
+      <kbd>⌘⇧↩</kbd> lets the terminal fill the window; press again to bring the folders back.
+    </td>
+    <td valign="top">
+      <h3>🧹 Hide Top Bar</h3>
+      <kbd>⌥⌘T</kbd> hides the address row and command bar for more room. Back and Forward move up
+      beside the tabs.
+    </td>
+  </tr>
+</table>
+
+## Quick start
+
+```sh
+xcode-select --install                     # Command Line Tools (full Xcode isn't needed)
+curl https://sh.rustup.rs -sSf | sh        # Rust
+brew install zig                           # Zig 0.17, builds libghostty
+
+git clone https://github.com/d78ui98/deep-files.git
+cd deep-files
+source ~/.cargo/env
+macos/build.sh release                     # first build takes a few minutes
+open "macos/build/Deep Files.app"
+```
+
+To install it, move `macos/build/Deep Files.app` to `/Applications` (see [Install](#install)).
+For the original rustyfiles README, see the [rustyfiles repository](https://github.com/gelenmedya/rustyfiles#readme).
 
 ## Keyboard
 
