@@ -324,11 +324,40 @@ final class TerminalView: NSView, NSTextInputClient {
         cfg.context = GHOSTTY_SURFACE_CONTEXT_WINDOW
         let dir = (directory.flatMap { $0.isFileURL ? $0 : nil } ?? FileManager.default.homeDirectoryForCurrentUser).standardizedFileURL.path
         pwd = dir
+        // libghostty sets these after its own TERM/TERMINFO, so they win (see fallbackTerm)
+        let env = Self.fallbackTerm()
+        var keep: [UnsafeMutablePointer<CChar>] = []
+        defer { keep.forEach { free($0) } }
+        var vars: [ghostty_env_var_s] = env.map { k, v in
+            let ck = strdup(k)!, cv = strdup(v)!
+            keep += [ck, cv]
+            return ghostty_env_var_s(key: ck, value: cv)
+        }
         surface = dir.withCString { p in
             cfg.working_directory = p
-            return ghostty_surface_new(app, &cfg)
+            return vars.withUnsafeMutableBufferPointer { b in
+                cfg.env_vars = b.isEmpty ? nil : b.baseAddress
+                cfg.env_var_count = b.count
+                return ghostty_surface_new(app, &cfg)
+            }
         }
         if surface == nil { NSLog("Deep Files: ghostty_surface_new failed") }
+    }
+
+    /// libghostty learns its resources folder once, at launch, and gives every shell
+    /// TERM=xterm-ghostty with TERMINFO in that folder's terminfo. If the app was moved or
+    /// rebuilt elsewhere while running, that folder is gone; macOS has no xterm-ghostty of its
+    /// own, so zsh loses cursor movement: one-line editing with a `<`, and backspace drawn as
+    /// spaces once a line wraps. Then the shell gets the system's xterm-256color instead.
+    static func fallbackTerm() -> [(String, String)] {
+        guard let res = getenv("GHOSTTY_RESOURCES_DIR").map({ String(cString: $0) }) else { return [] }
+        let terminfo = URL(fileURLWithPath: res).deletingLastPathComponent().appendingPathComponent("terminfo")
+        let fm = FileManager.default
+        // ncurses keeps entries under a hex ("78") or a letter ("x") folder
+        let found = ["78", "x"].contains { fm.fileExists(atPath: terminfo.appendingPathComponent("\($0)/xterm-ghostty").path) }
+        if found { return [] }
+        NSLog("Deep Files: no xterm-ghostty in %@, the shell gets xterm-256color", terminfo.path)
+        return [("TERM", "xterm-256color"), ("TERMINFO", "/usr/share/terminfo")]
     }
 
     @available(*, unavailable)
