@@ -17,3 +17,6 @@
 .swiftpm/
 *.xcuserstate
 xcuserdata/
+
+# Internal notes, kept off GitHub
+/README.internal.md
