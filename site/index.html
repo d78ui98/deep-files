@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep Files: a Mac file manager with a real terminal built in</title>
+<meta name="description" content="Deep Files is a fast macOS file manager with a Ghostty terminal built in. The folders and the shell always stay in the same place.">
+<meta property="og:title" content="Deep Files">
+<meta property="og:description" content="A Mac file manager with a real terminal built in. Folders on top, Ghostty underneath, always in the same folder.">
+<meta property="og:image" content="https://d78ui98.github.io/deep-files/terminal-panel.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="logo.png">
+<meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11111b" media="(prefers-color-scheme: dark)">
+<script>
+  // the visitor's choice from the toggle wins over the Mac's setting; set before paint, so no flash
+  (function () {
+    var root = document.documentElement, saved = null;
+    try { saved = localStorage.getItem("theme"); } catch (e) {}
+    if (saved === "light" || saved === "dark") root.dataset.theme = saved;
+    var media = matchMedia("(prefers-color-scheme: dark)");
+    function sync() {
+      var dark = root.dataset.theme ? root.dataset.theme === "dark" : media.matches;
+      if (dark) root.setAttribute("data-dark", ""); else root.removeAttribute("data-dark");
+    }
+    sync();
+    media.addEventListener("change", sync);
+    window.toggleTheme = function () {
+      root.dataset.theme = root.hasAttribute("data-dark") ? "light" : "dark";
+      try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+      sync();
+    };
+  })();
+</script>
+<style>
+  /* light by default; dark when the Mac is in dark mode, unless the toggle chose otherwise */
+  :root { color-scheme: light;
+    --bg: #f7f8fb; --panel: #ffffff; --raised: #eef0f5; --line: #dfe2ea;
+    --text: #1f2133; --muted: #5c5f77; --faint: #8187a0;
+    --blue: #1e66f5; --mauve: #8839ef; --green: #40a02b; --peach: #fe640b;
+    --nav-bg: rgba(247,248,251,.82); --nav-line: rgba(220,224,232,.9);
+    --glow-a: rgba(30,102,245,.14); --glow-b: rgba(136,57,239,.10); --logo-glow: rgba(30,102,245,.28);
+    --btn-top: #4f8bff; --on-accent: #ffffff; --btn-glow: rgba(30,102,245,.28);
+    --shot-shadow: 0 30px 90px rgba(30,40,80,.18), 0 0 0 1px rgba(0,0,0,.04);
+    --them: #bcc0cc; --code-bg: #f1f3f8;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  :root[data-theme="dark"] { color-scheme: dark;
+    --bg: #11111b; --panel: #181825; --raised: #1e1e2e; --line: #313244;
+    --text: #cdd6f4; --muted: #a6adc8; --faint: #7f849c;
+    --blue: #89b4fa; --mauve: #cba6f7; --green: #a6e3a1; --peach: #fab387;
+    --nav-bg: rgba(17,17,27,.82); --nav-line: rgba(49,50,68,.6);
+    --glow-a: rgba(137,180,250,.18); --glow-b: rgba(203,166,247,.12); --logo-glow: rgba(137,180,250,.35);
+    --btn-top: #a6c8ff; --on-accent: #11111b; --btn-glow: rgba(137,180,250,.35);
+    --shot-shadow: 0 40px 120px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.03);
+    --them: #585b70; --code-bg: #0b0b12;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { color-scheme: dark;
+      --bg: #11111b; --panel: #181825; --raised: #1e1e2e; --line: #313244;
+    --text: #cdd6f4; --muted: #a6adc8; --faint: #7f849c;
+    --blue: #89b4fa; --mauve: #cba6f7; --green: #a6e3a1; --peach: #fab387;
+    --nav-bg: rgba(17,17,27,.82); --nav-line: rgba(49,50,68,.6);
+    --glow-a: rgba(137,180,250,.18); --glow-b: rgba(203,166,247,.12); --logo-glow: rgba(137,180,250,.35);
+    --btn-top: #a6c8ff; --on-accent: #11111b; --btn-glow: rgba(137,180,250,.35);
+    --shot-shadow: 0 40px 120px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.03);
+    --them: #585b70; --code-bg: #0b0b12;
+    }
+  }
+  body, nav, .card, .row, .layer, pre, kbd, code, .btn { transition: background-color .25s, border-color .25s, color .25s; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  /* top bar */
+  nav { position: sticky; top: 0; z-index: 10; background: var(--nav-bg); backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--nav-line); }
+  nav .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
+  nav .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 650; }
+  nav .brand img { width: 26px; height: 26px; }
+  nav .links { display: flex; gap: 22px; margin-left: auto; font-size: 15px; }
+  nav .links a { color: var(--muted); }
+  nav .links a:hover { color: var(--text); text-decoration: none; }
+
+  .theme { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; cursor: pointer;
+           background: var(--raised); border: 1px solid var(--line); color: var(--text); padding: 0; }
+  .theme:hover { border-color: var(--faint); }
+  .theme svg { width: 18px; height: 18px; }
+  .theme .sun { display: none; }
+  :root[data-dark] .theme .sun { display: block; }
+  :root[data-dark] .theme .moon { display: none; }
+  @media (max-width: 860px) { .theme { margin-left: auto; } }
+
+  /* hero */
+  .hero { text-align: center; padding: 88px 0 40px;
+          background: radial-gradient(900px 420px at 50% -10%, var(--glow-a), transparent 70%),
+                      radial-gradient(700px 360px at 80% 10%, var(--glow-b), transparent 70%); }
+  .hero img.logo { width: 112px; height: 112px; filter: drop-shadow(0 12px 32px var(--logo-glow)); }
+  h1 { font-size: clamp(40px, 6vw, 68px); line-height: 1.05; letter-spacing: -.03em; margin: 22px 0 14px; }
+  h1 span { background: linear-gradient(90deg, var(--blue), var(--mauve)); -webkit-background-clip: text;
+            background-clip: text; color: transparent; }
+  .lead { font-size: clamp(18px, 2.2vw, 22px); color: var(--muted); max-width: 640px; margin: 0 auto; }
+  .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 34px 0 12px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 24px; border-radius: 12px;
+         font-weight: 600; font-size: 16px; border: 1px solid var(--line); color: var(--text); background: var(--raised); }
+  .btn:hover { text-decoration: none; border-color: var(--faint); }
+  .btn.primary { background: linear-gradient(180deg, var(--btn-top), var(--blue)); color: var(--on-accent); border: 0;
+                 box-shadow: 0 8px 28px var(--btn-glow); }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .small { color: var(--faint); font-size: 14px; }
+
+  .shot { margin: 48px auto 0; max-width: 1000px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line);
+          box-shadow: var(--shot-shadow); }
+  .shot img { display: block; width: 100%; height: auto; }
+
+  section { padding: 96px 0 0; }
+  h2 { font-size: clamp(30px, 4vw, 42px); letter-spacing: -.02em; line-height: 1.15; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 40px; max-width: 680px; }
+
+  /* features */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 26px; }
+  .card .ico { font-size: 26px; }
+  .card h3 { margin: 10px 0 6px; font-size: 19px; }
+  .card p { margin: 0; color: var(--muted); font-size: 16px; }
+  code, kbd { font-family: var(--mono); font-size: .88em; }
+  code { background: var(--raised); padding: 2px 6px; border-radius: 6px; }
+  kbd { display: inline-block; min-width: 1.9em; text-align: center; padding: 2px 7px; border-radius: 7px;
+        background: var(--raised); border: 1px solid var(--line); border-bottom-width: 2px; color: var(--text); }
+
+  /* speed */
+  .race { display: grid; gap: 14px; }
+  .row { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px 26px;
+         display: grid; grid-template-columns: 260px 1fr 120px; gap: 26px; align-items: center; }
+  .row h3 { margin: 0; font-size: 17px; }
+  .row h3 small { display: block; color: var(--faint); font-weight: 400; font-size: 14px; margin-top: 2px; }
+  .bars { display: grid; gap: 8px; }
+  .bar { display: grid; grid-template-columns: 110px 1fr 76px; align-items: center; gap: 12px; font-size: 14px; }
+  .bar .who { color: var(--muted); }
+  .bar .track { height: 12px; background: var(--raised); border-radius: 99px; overflow: hidden; }
+  .bar .fill { height: 100%; min-width: 4px; border-radius: 99px; background: var(--them); }
+  .bar.us .fill { background: linear-gradient(90deg, var(--blue), var(--mauve)); }
+  .bar.us .who, .bar.us .t { color: var(--text); font-weight: 600; }
+  .bar .t { font-family: var(--mono); font-size: 13px; text-align: right; color: var(--muted); }
+  .x { font-size: 28px; font-weight: 750; text-align: right; letter-spacing: -.02em;
+       background: linear-gradient(90deg, var(--blue), var(--mauve)); -webkit-background-clip: text;
+       background-clip: text; color: transparent; }
+  .x small { display: block; font-size: 13px; font-weight: 500; color: var(--faint); -webkit-text-fill-color: var(--faint); }
+  .note { color: var(--faint); font-size: 14px; margin-top: 18px; }
+
+  /* keyboard */
+  .keys { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 40px; }
+  .key { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 0;
+         border-bottom: 1px solid var(--line); }
+  .key span { color: var(--muted); }
+
+  /* under the hood */
+  .stack { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 760px; margin: 0 auto 44px; }
+  .layer { border-radius: 14px; padding: 18px 22px; text-align: center; border: 1px solid var(--line); background: var(--panel); }
+  .layer b { display: block; font-size: 17px; }
+  .layer span { color: var(--muted); font-size: 14px; }
+  .layer.top { grid-column: 1 / -1; border-color: color-mix(in srgb, var(--blue) 45%, transparent); }
+  .layer.rust { border-color: color-mix(in srgb, var(--peach) 45%, transparent); }
+  .layer.ghost { border-color: color-mix(in srgb, var(--mauve) 45%, transparent); }
+
+  /* install */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: s; }
+  .step { counter-increment: s; }
+  .step::before { content: counter(s); display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+                  background: var(--raised); border: 1px solid var(--line); font-weight: 700; color: var(--blue); margin-bottom: 10px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; overflow-x: auto;
+        font: 13.5px/1.6 var(--mono); color: var(--text); margin: 10px 0 0; }
+  pre .c { color: var(--faint); }
+
+  footer { margin-top: 110px; padding: 36px 0 56px; border-top: 1px solid var(--line); color: var(--faint); font-size: 14px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+
+  @media (max-width: 860px) {
+    nav .links { display: none; }
+    .grid, .steps { grid-template-columns: 1fr; }
+    .keys { grid-template-columns: 1fr; }
+    .row { grid-template-columns: 1fr; gap: 14px; }
+    .x { text-align: left; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="logo.png" alt="">Deep Files</a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#speed">Speed</a>
+      <a href="#keyboard">Keyboard</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/d78ui98/deep-files">GitHub</a>
+    </div>
+    <button class="theme" type="button" onclick="toggleTheme()" aria-label="Switch between light and dark">
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <img class="logo" src="logo.png" alt="Deep Files logo">
+    <h1>Your folders.<br><span>Your terminal. One window.</span></h1>
+    <p class="lead">A fast Mac file manager with a real <a href="https://ghostty.org">Ghostty</a> terminal built in.
+      Open a folder and the shell is already there. <code>cd</code> in the shell and the folders follow.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/d78ui98/deep-files/releases/latest">Download for Mac</a>
+      <a class="btn" href="https://github.com/d78ui98/deep-files">View on GitHub</a>
+    </div>
+    <p class="small">Free and open source · Apple silicon · macOS 26 or later</p>
+    <div class="shot">
+      <img src="terminal-panel.png" alt="Deep Files: the folder view on top, a Ghostty terminal in the same folder underneath" width="2030" height="1568">
+    </div>
+  </div>
+</header>
+
+<main>
+
+<section id="features">
+  <div class="wrap">
+    <h2>Stop switching windows.</h2>
+    <p class="sub">Everything you'd do in Finder, and everything you'd do in a terminal, in the same place
+      and always in the same folder.</p>
+    <div class="grid">
+      <div class="card"><div class="ico">🖥️</div><h3>Ghostty built in</h3>
+        <p>The real Ghostty engine, drawn on the GPU, under your folders. Not a look-alike.</p></div>
+      <div class="card"><div class="ico">🔁</div><h3>Always in sync</h3>
+        <p>Open a folder and the shell <code>cd</code>s there. <code>cd</code> in the shell and the folders follow.</p></div>
+      <div class="card"><div class="ico">🤖</div><h3>Safe around busy programs</h3>
+        <p>Claude Code, vim or a build is never typed into. The shell catches up when its prompt returns.</p></div>
+      <div class="card"><div class="ico">⚙️</div><h3>Your config, as-is</h3>
+        <p>Your <code>~/.config/ghostty/config</code> just works: theme, font, keybinds, splits.</p></div>
+      <div class="card"><div class="ico">🗂️</div><h3>A shell per tab</h3>
+        <p>Every tab keeps its own shells and splits. New splits open in the same folder.</p></div>
+      <div class="card"><div class="ico">⚡</div><h3>A Rust core</h3>
+        <p>Dual panes, real cut and paste, and zips that open like folders. The window never waits on the disk.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="speed">
+  <div class="wrap">
+    <h2>Measured, not promised.</h2>
+    <p class="sub">The same jobs on the same files: 62,372 real source files, 1.5 GB. Best of 5 runs on an Apple M5.</p>
+    <div class="race">
+
+      <div class="row">
+        <h3>Look inside a 300 MB zip<small>62k files</small></h3>
+        <div class="bars">
+          <div class="bar"><span class="who">Finder</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="t">41.8 s</span></div>
+          <div class="bar us"><span class="who">Deep Files</span><div class="track"><div class="fill" style="width:.44%"></div></div><span class="t">0.18 s</span></div>
+        </div>
+        <div class="x">226×<small>Finder unzips it all first</small></div>
+      </div>
+
+      <div class="row">
+        <h3>List a folder<small>100,000 files</small></h3>
+        <div class="bars">
+          <div class="bar"><span class="who"><code>ls -l</code></span><div class="track"><div class="fill" style="width:100%"></div></div><span class="t">0.62 s</span></div>
+          <div class="bar us"><span class="who">Deep Files</span><div class="track"><div class="fill" style="width:15%"></div></div><span class="t">0.09 s</span></div>
+        </div>
+        <div class="x">6.7×<small>faster</small></div>
+      </div>
+
+      <div class="row">
+        <h3>Find every “readme”<small>in 62k files</small></h3>
+        <div class="bars">
+          <div class="bar"><span class="who"><code>find</code></span><div class="track"><div class="fill" style="width:100%"></div></div><span class="t">408 ms</span></div>
+          <div class="bar us"><span class="who">Deep Files</span><div class="track"><div class="fill" style="width:23%"></div></div><span class="t">94 ms</span></div>
+        </div>
+        <div class="x">4.4×<small>Spotlight found 0 of 1,266</small></div>
+      </div>
+
+      <div class="row">
+        <h3>List a folder<small>10,000 files</small></h3>
+        <div class="bars">
+          <div class="bar"><span class="who"><code>ls -l</code></span><div class="track"><div class="fill" style="width:100%"></div></div><span class="t">62 ms</span></div>
+          <div class="bar us"><span class="who">Deep Files</span><div class="track"><div class="fill" style="width:23%"></div></div><span class="t">14 ms</span></div>
+        </div>
+        <div class="x">4.4×<small>faster</small></div>
+      </div>
+
+    </div>
+    <p class="note">Spotlight, which Finder's search uses, skips folders it doesn't index, like hidden folders.
+      Run <a href="https://github.com/d78ui98/deep-files/blob/main/scripts/bench-vs-finder.sh"><code>scripts/bench-vs-finder.sh</code></a> to measure on your own Mac.</p>
+  </div>
+</section>
+
+<section id="keyboard">
+  <div class="wrap">
+    <h2>Made for the keyboard.</h2>
+    <p class="sub">Press the same keys again to undo. In the folder view, file-manager keys win.</p>
+    <div class="keys">
+      <div class="key"><span>Open the terminal, or jump into it</span><div><kbd>⌃</kbd> <kbd>`</kbd></div></div>
+      <div class="key"><span>Terminal fills the window</span><div><kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>↩</kbd></div></div>
+      <div class="key"><span>Split right / down</span><div><kbd>⌘</kbd> <kbd>D</kbd> / <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>D</kbd></div></div>
+      <div class="key"><span>Move between splits</span><div><kbd>⌘</kbd> <kbd>[</kbd> / <kbd>⌘</kbd> <kbd>]</kbd></div></div>
+      <div class="key"><span>New tab / switch tab</span><div><kbd>⌘</kbd> <kbd>T</kbd> / <kbd>⌘</kbd> <kbd>1</kbd>…<kbd>9</kbd></div></div>
+      <div class="key"><span>Dual pane</span><div><kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>D</kbd></div></div>
+      <div class="key"><span>Command palette</span><div><kbd>⌘</kbd> <kbd>K</kbd></div></div>
+      <div class="key"><span>Hide the top bar</span><div><kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>T</kbd></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="hood">
+  <div class="wrap">
+    <h2>Under the hood.</h2>
+    <p class="sub">Native where it counts, Rust where it's fast, and the real Ghostty for the terminal.</p>
+    <div class="stack">
+      <div class="layer top"><b>Swift + AppKit window</b><span>native Mac UI · tabs · Quick Look</span></div>
+      <div class="layer rust"><b>Rust core</b><span>files, search, zips on background threads</span></div>
+      <div class="layer ghost"><b>libghostty</b><span>GPU-drawn terminal · Metal · splits</span></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>No Xcode needed</h3>
+        <p>Ghostty's Metal shaders are compiled when the app starts, so the free Command Line Tools build everything.</p></div>
+      <div class="card"><h3>Tested like a user</h3>
+        <p>Self-tests launch the real app, press ⌘D, ⌘T, ⌘W, <code>cd</code> around, even inside Claude Code, and check it all stays in sync.</p></div>
+      <div class="card"><h3>Plays nice with rustyfiles</h3>
+        <p>Its own settings and data folder, so both apps can be installed side by side.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <h2>Up and running in a minute.</h2>
+    <p class="sub">For Apple silicon (M1 or later) with macOS 26 or later.
+      On an Intel Mac, <a href="https://github.com/d78ui98/deep-files#download">build it from source</a>.</p>
+    <div class="steps">
+      <div class="step"><h3>Download</h3>
+        <p class="small">Get the latest release and unzip it.</p>
+        <a class="btn primary" href="https://github.com/d78ui98/deep-files/releases/latest">Download</a></div>
+      <div class="step"><h3>Move to Applications</h3>
+        <p class="small">Drag <b>Deep Files.app</b> into Applications. It isn't notarized, so allow it once:</p>
+        <pre>xattr -dr com.apple.quarantine \
+  "/Applications/Deep Files.app"</pre></div>
+      <div class="step"><h3>Open a folder</h3>
+        <p class="small">The terminal is already there. Try it:</p>
+        <pre><span class="c"># the folders follow you</span>
+cd ~/Projects</pre></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Deep Files is a fork of <a href="https://github.com/gelenmedya/rustyfiles">rustyfiles</a> by Özer Güzel,
+      with <a href="https://github.com/ghostty-org/ghostty">Ghostty</a> by Mitchell Hashimoto and contributors.</span>
+    <span>MIT licence · <a href="https://github.com/d78ui98/deep-files">GitHub</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
