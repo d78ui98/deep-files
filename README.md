@@ -20,9 +20,8 @@
 <p align="center">
   <a href="https://d78ui98.github.io/deep-files/"><b>Website</b></a> ·
   <a href="#download">Download</a> ·
-  <a href="#quick-start">Quick start</a> ·
+  <a href="#benchmarks-deep-files-vs-finder">Benchmarks</a> ·
   <a href="#keyboard">Keyboard</a> ·
-  <a href="#deep-files-vs-finder">vs Finder</a> ·
   <a href="#under-the-hood">Under the hood</a>
 </p>
 
@@ -59,7 +58,7 @@ runs natively on **Apple silicon**.
 ## Download
 
 **[Download the latest release](https://github.com/d78ui98/deep-files/releases/latest)** for Apple silicon
-(M1 or later), macOS 26 or later.
+(M1 or later), macOS 26 or later. Screenshots and a tour are on **[the website](https://d78ui98.github.io/deep-files/)**.
 
 > Deep Files is young. It's used every day, but it hasn't had the years of testing Finder has, so
 > expect the odd rough edge. If you hit one, [open an issue](https://github.com/d78ui98/deep-files/issues).
@@ -71,6 +70,10 @@ runs natively on **Apple silicon**.
    ```sh
    xattr -dr com.apple.quarantine "/Applications/Deep Files.app"
    ```
+
+3. Open it. The terminal is already there, in the folder you're looking at. Double-click a folder and
+   the shell follows; type `cd ~/Projects` and the folders follow. Run anything: `git`, `vim`, Claude
+   Code. A busy program is never typed into; the shell catches up when its prompt returns.
 
 <details>
 <summary>Intel Mac, or want to build it yourself?</summary>
@@ -88,13 +91,117 @@ open "macos/build/Deep Files.app"
 
 </details>
 
-## Quick start
+## Benchmarks: Deep Files vs Finder
 
-1. Open Deep Files. The terminal is already there, in the folder you're looking at.
-2. Double-click a folder: the shell follows. Type `cd ~/Projects`: the folders follow.
-3. Run anything: `git`, `vim`, Claude Code. A busy program is never typed into; the shell catches up when
-   its prompt returns.
-4. Press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>↩</kbd> when you want the terminal to fill the window.
+Measured on an Apple M5 with macOS 26.6.2, using real files: 62,372 source files (1.5 GB) and a
+272 MB zip of them.
+
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top">
+      <h2>0.18 s</h2>
+      to look inside a 272 MB zip<br>
+      <sub>Finder unzips all of it first: 46.3 s</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <h2>1,266 of 1,266</h2>
+      files found in a folder Spotlight doesn't index<br>
+      <sub>Finder's search found 0</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <h2>133 MiB</h2>
+      for a file manager and a terminal<br>
+      <sub>Finder + Ghostty: 286 MiB</sub>
+    </td>
+  </tr>
+</table>
+
+### Speed
+
+| Task | Deep Files | Finder | Difference |
+|---|--:|--:|:-:|
+| **Look inside a 272 MB zip** (62k files) | **0.18 s**<br><sub>reads the zip's index</sub> | 46.3 s<br><sub>unzips all of it first</sub> | **254× sooner** |
+| **Find every "readme"** in 62k files | **all 1,266**<br><sub>in 93 ms</sub> | 0 found<br><sub>Spotlight skips the folder</sub> | **finds them all** |
+| **Open a folder** of 300 files, on screen | **152 ms** | 225 ms | **1.5× faster** |
+| **Open a folder** of 10,000 files, on screen | 200 ms | 216 ms | about the same |
+
+The zip row isn't the same work on both sides, and that's the point: Finder has to unzip the whole
+archive before you can see inside, Deep Files just reads its index. For an everyday folder Deep
+Files is on screen first. With 10,000 files the two are level.
+
+### Lighter than Finder plus a terminal
+
+Deep Files replaces two apps, so it's measured against both together. Each was started on the same
+folder, watched for 90 s and quit. Median of 5 runs.
+
+| | Deep Files | Finder + Ghostty | Finder + Terminal | Difference |
+|---|--:|--:|--:|:-:|
+| **Peak memory**, all processes | **133 MiB** | 286 MiB | 186 MiB | **53% less** than with Ghostty<br><sub>28% less than with Terminal</sub> |
+| **Start and show the folder** | **0.30 s** | 0.44 s | 0.44 s | **1.5× faster** |
+| **Quit** | **0.04 s** | 0.14 s | 0.12 s | **3× faster** |
+| **Processes** | **3** | 8 | 4 | **5 fewer** than with Ghostty<br><sub>1 fewer than with Terminal</sub> |
+
+Deep Files runs the same Ghostty engine as Ghostty.app, inside the file manager, so the terminal
+doesn't cost a second app.
+
+### Only in Deep Files
+
+| | Deep Files | Finder |
+|---|:-:|:-:|
+| A terminal in the window that stays in the same folder, both ways | ✅<br><sub>Ghostty, built in</sub> | ❌<br><sub>opens Terminal in a separate window</sub> |
+| Look inside a zip without unzipping it | ✅<br><sub>opens like a folder</sub> | ❌<br><sub>unzips all of it first</sub> |
+| Search folders Spotlight doesn't index | ✅<br><sub>searches the disk itself</sub> | ❌<br><sub>finds nothing there</sub> |
+| Dual pane | ✅ <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>D</kbd> | ❌ |
+| Command palette | ✅ <kbd>⌘</kbd> <kbd>K</kbd> | ❌ |
+| Tabs, Quick Look, drag and drop | ✅ | ✅ |
+
+<details>
+<summary>Also faster than the command line</summary>
+
+Not a Finder comparison: Deep Files' Rust core against the macOS tools developers already trust
+for these jobs. Each tool's time includes starting it, which took 1.2 ms.
+
+| Task | Deep Files | macOS tool | Difference |
+|---|--:|--:|:-:|
+| **List and sort 100,000 files** | **93 ms** | 625 ms<br><sub><code>ls -l</code></sub> | **6.7× faster** |
+| **List and sort 10,000 files** | **13 ms** | 62 ms<br><sub><code>ls -l</code></sub> | **4.9× faster** |
+| **Find every "readme"** in 62k files | **93 ms** | 401 ms<br><sub><code>find -iname</code></sub> | **4.3× faster** |
+| **Size of a 1.5 GB folder** | **216 ms**<br><sub>shown right in the list</sub> | 217 ms<br><sub><code>du -sk</code></sub> | as fast as `du` |
+
+The Rust core does this work on background threads, so the window never freezes while it runs.
+
+</details>
+
+<details>
+<summary>How these were measured</summary>
+
+- **Opening a folder** is timed on screen, drawing included: both apps are asked to open the same
+  folder the same way, and the window is watched from outside through macOS Accessibility until
+  every file is in the list. Both apps were already running, and the first of 6 rounds was a
+  warm-up that isn't counted. Watching adds a little work to the app being watched, the same for
+  both. This is the median of 5 runs.
+- **Every other time** is Deep Files' Rust core alone, the same code the app runs, measured from
+  start to finish, not the time until the window has drawn. Best of 5 runs.
+- **Zip:** for Finder, the time to unzip the whole archive with `ditto -x -k`. Finder has to do that
+  before you can see inside. Deep Files only reads the zip's index, so the two aren't doing the
+  same work. Getting to see inside without the wait is the point.
+- **Search:** Spotlight (`mdfind`), which Finder's search uses, found none of the 1,266 matches
+  because the files sit in a folder it doesn't index (`~/.cargo`).
+- **Not in the table:** asking Finder for the list of 10,000 files through AppleScript took 4.6 s.
+  That mostly measures AppleScript, not how fast Finder's window fills, so it isn't compared.
+- **Lighter than Finder plus a terminal:** Deep Files 1.2.0, Finder 26.4, Ghostty 1.4.0 and
+  Terminal 2.15, each started on its own with `~/.cargo/registry/src` and quit after 90 s, after
+  one warm-up run and taking turns. Finder is quit first so that its start is timed too. Each app
+  counts with every process it starts, its shell included. Memory is the footprint that Activity
+  Monitor shows. For two apps, memory and processes are added together; start and quit are the
+  slower of the two, since both would start side by side.
+
+Run [`scripts/bench-vs-finder.sh`](scripts/bench-vs-finder.sh),
+[`scripts/bench-ui.sh`](scripts/bench-ui.sh) and
+[`scripts/bench-resources.sh`](scripts/bench-resources.sh) to get the numbers on your Mac. The
+last one also reports CPU time, idle CPU and wake-ups, and memory once settled.
+
+</details>
 
 ## Keyboard
 
@@ -112,80 +219,6 @@ open "macos/build/Deep Files.app"
 > [!TIP]
 > Press the same keys again to undo. In the folder view, file-manager keys win: <kbd>⌘</kbd> <kbd>D</kbd>
 > duplicates and <kbd>⌘</kbd> <kbd>W</kbd> closes the tab.
-
-## Deep Files vs Finder
-
-### What Finder can't do
-
-| | Finder | Deep Files |
-|---|:-:|:-:|
-| A terminal in the window that stays in the same folder, both ways | ❌<br><sub>opens Terminal in a separate window</sub> | ✅<br><sub>Ghostty, built in</sub> |
-| Look inside a zip without unzipping it | ❌<br><sub>unzips all of it first</sub> | ✅<br><sub>opens like a folder</sub> |
-| Search folders Spotlight doesn't index | ❌<br><sub>finds nothing there</sub> | ✅<br><sub>searches the disk itself</sub> |
-| Dual pane | ❌ | ✅ <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>D</kbd> |
-| Command palette | ❌ | ✅ <kbd>⌘</kbd> <kbd>K</kbd> |
-| Tabs, Quick Look, drag and drop | ✅ | ✅ |
-
-### Against Finder
-
-Measured on an Apple M5 with macOS 26.6.2, using real files: 62,372 source files (1.5 GB) and a
-272 MB zip of them. Each time is the best of 5 runs, except opening a folder, which is the median.
-
-| Task | Finder | Deep Files | |
-|---|--:|--:|:-:|
-| **Open a folder** of 300 files, on screen | 225 ms | **152 ms** | **1.5× faster** |
-| **Open a folder** of 10,000 files, on screen | 216 ms | **200 ms** | about the same |
-| **Look inside a 272 MB zip** (62k files) | 46.3 s<br><sub>has to unzip it all first</sub> | **0.18 s**<br><sub>reads the zip's index</sub> | **254× faster** |
-| **Find every "readme"** in 62k files | **0 of 1,266 found**<br><sub>Spotlight skips folders it doesn't index</sub> | **all 1,266**<br><sub>in 93 ms</sub> | **finds them all** |
-
-### Faster than the command line
-
-Against the tools developers already trust for these jobs. Each tool's time includes starting it,
-which took 1.2 ms.
-
-| Task | macOS tool | Deep Files | |
-|---|--:|--:|:-:|
-| **List and sort 100,000 files** | 625 ms<br><sub><code>ls -l</code></sub> | **93 ms** | **6.7× faster** |
-| **List and sort 10,000 files** | 62 ms<br><sub><code>ls -l</code></sub> | **13 ms** | **4.9× faster** |
-| **Find every "readme"** in 62k files | 401 ms<br><sub><code>find -iname</code></sub> | **93 ms** | **4.3× faster** |
-| **Size of a 1.5 GB folder** | 217 ms<br><sub><code>du -sk</code></sub> | **216 ms**<br><sub>shown right in the list</sub> | as fast as `du` |
-
-The Rust core does this work on background threads, so the window never freezes while it runs.
-
-**Opening a folder** is timed on screen, drawing included. **Every other time** is Deep Files'
-Rust core alone, the same code the app runs, not the time until the window has drawn.
-
-<details>
-<summary>How these were measured</summary>
-
-- **Opening a folder:** both apps are asked to open the same folder the same way, and the window
-  is watched from outside through macOS Accessibility until every file is in the list. Both apps
-  were already running, and the first of 6 rounds was a warm-up that isn't counted. Watching adds
-  a little work to the app being watched, the same for both.
-- **The other times** are Deep Files' Rust core, measured from start to finish.
-- **Zip:** for Finder, the time to unzip the whole archive with `ditto -x -k`. Finder has to do that
-  before you can see inside. Deep Files only reads the zip's index, so the two aren't doing the
-  same work. Getting to see inside without the wait is the point.
-- **Search:** Spotlight (`mdfind`), which Finder's search uses, found none of the 1,266 matches
-  because the files sit in a folder it doesn't index (`~/.cargo`).
-- **Not in the table:** asking Finder for the list of 10,000 files through AppleScript took 4.6 s.
-  That mostly measures AppleScript, not how fast Finder's window fills, so it isn't compared.
-
-Run [`scripts/bench-vs-finder.sh`](scripts/bench-vs-finder.sh) and
-[`scripts/bench-ui.sh`](scripts/bench-ui.sh) to get the numbers on your Mac.
-
-</details>
-
-## The little things
-
-- **Splits follow you.** A new split or tab opens in the same folder, and the folder view follows
-  whichever split you click into.
-- **Zero setup.** Your `~/.config/ghostty/config` works as-is: theme, font, keybinds.
-  <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>R</kbd> reloads it without a restart.
-- **Nothing gets lost.** Every tab keeps its own shells and splits while you switch tabs. Closing
-  the last split hides the terminal, not the tab.
-- **More room when you want it.** <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>T</kbd> hides the top bar,
-  and <kbd>⌘</kbd> <kbd>L</kbd> still jumps to the address field.
 
 ## Under the hood
 
@@ -212,6 +245,17 @@ Run [`scripts/bench-vs-finder.sh`](scripts/bench-vs-finder.sh) and
   the shell stay in sync.
 - **Plays nice with rustyfiles.** Its own bundle ID, settings and data folder, so both apps can
   be installed side by side.
+
+## The little things
+
+- **Splits follow you.** A new split or tab opens in the same folder, and the folder view follows
+  whichever split you click into.
+- **Zero setup.** Your `~/.config/ghostty/config` works as-is: theme, font, keybinds.
+  <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>R</kbd> reloads it without a restart.
+- **Nothing gets lost.** Every tab keeps its own shells and splits while you switch tabs. Closing
+  the last split hides the terminal, not the tab.
+- **More room when you want it.** <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>T</kbd> hides the top bar,
+  and <kbd>⌘</kbd> <kbd>L</kbd> still jumps to the address field.
 
 ## FAQ
 
@@ -241,7 +285,7 @@ and never writes to it.
 
 At some things, by a lot: it looks inside a zip without unzipping it, and it searches folders
 Spotlight doesn't index. Opening an everyday folder of 300 files, it's on screen in 152 ms against
-Finder's 225 ms. With 10,000 files the two are about the same. See [the numbers](#against-finder)
+Finder's 225 ms. With 10,000 files the two are about the same. See [the numbers](#speed)
 and how they were measured.
 
 </details>
