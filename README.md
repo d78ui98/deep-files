@@ -93,28 +93,40 @@ open "macos/build/Deep Files.app"
 
 ## Benchmarks: Deep Files vs Finder
 
+<h3 align="center">Two apps. Half the memory.</h3>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/deep/memory-dark.svg">
+    <img src="docs/deep/memory-light.svg" alt="Peak memory: Deep Files 133 MiB, Finder + Terminal 186 MiB, Finder + Ghostty 286 MiB" width="760">
+  </picture>
+</p>
+
+<p align="center">
+  A file manager and a Ghostty terminal in one window, using <b>53% less memory</b> than Finder and
+  Ghostty side by side.<br>
+  <sub>Peak memory, all processes, same folder for 90 s, median of 5 runs. Apple M5, macOS 26.6.2.</sub>
+</p>
+
+- **Look inside a 272 MB zip in 0.18 s.** Finder unzips all of it first: 46.3 s.
+- **Search finds what Spotlight skips.** All 1,266 matches in a folder it doesn't index; Finder's search found 0.
+
+### Only in Deep Files
+
+| | Deep Files | Finder |
+|---|:-:|:-:|
+| A terminal in the window that stays in the same folder, both ways | ✅<br><sub>Ghostty, built in</sub> | ❌<br><sub>opens Terminal in a separate window</sub> |
+| Look inside a zip without unzipping it | ✅<br><sub>opens like a folder</sub> | ❌<br><sub>unzips all of it first</sub> |
+| Search folders Spotlight doesn't index | ✅<br><sub>searches the disk itself</sub> | ❌<br><sub>finds nothing there</sub> |
+| Dual pane | ✅ <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>D</kbd> | ❌ |
+| Command palette | ✅ <kbd>⌘</kbd> <kbd>K</kbd> | ❌ |
+| Tabs, Quick Look, drag and drop | ✅ | ✅ |
+
+<details>
+<summary><b>All benchmarks, and how they were measured</b></summary>
+
 Measured on an Apple M5 with macOS 26.6.2, using real files: 62,372 source files (1.5 GB) and a
 272 MB zip of them.
-
-<table>
-  <tr>
-    <td width="33%" align="center" valign="top">
-      <h2>0.18 s</h2>
-      to look inside a 272 MB zip<br>
-      <sub>Finder unzips all of it first: 46.3 s</sub>
-    </td>
-    <td width="33%" align="center" valign="top">
-      <h2>1,266 of 1,266</h2>
-      files found in a folder Spotlight doesn't index<br>
-      <sub>Finder's search found 0</sub>
-    </td>
-    <td width="33%" align="center" valign="top">
-      <h2>133 MiB</h2>
-      for a file manager and a terminal<br>
-      <sub>Finder + Ghostty: 286 MiB</sub>
-    </td>
-  </tr>
-</table>
 
 ### Speed
 
@@ -143,17 +155,6 @@ folder, watched for 90 s and quit. Median of 5 runs.
 
 Deep Files runs the same Ghostty engine as Ghostty.app, inside the file manager, so the terminal
 doesn't cost a second app.
-
-### Only in Deep Files
-
-| | Deep Files | Finder |
-|---|:-:|:-:|
-| A terminal in the window that stays in the same folder, both ways | ✅<br><sub>Ghostty, built in</sub> | ❌<br><sub>opens Terminal in a separate window</sub> |
-| Look inside a zip without unzipping it | ✅<br><sub>opens like a folder</sub> | ❌<br><sub>unzips all of it first</sub> |
-| Search folders Spotlight doesn't index | ✅<br><sub>searches the disk itself</sub> | ❌<br><sub>finds nothing there</sub> |
-| Dual pane | ✅ <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>D</kbd> | ❌ |
-| Command palette | ✅ <kbd>⌘</kbd> <kbd>K</kbd> | ❌ |
-| Tabs, Quick Look, drag and drop | ✅ | ✅ |
 
 <details>
 <summary>Also faster than the command line</summary>
@@ -200,6 +201,8 @@ Run [`scripts/bench-vs-finder.sh`](scripts/bench-vs-finder.sh),
 [`scripts/bench-ui.sh`](scripts/bench-ui.sh) and
 [`scripts/bench-resources.sh`](scripts/bench-resources.sh) to get the numbers on your Mac. The
 last one also reports CPU time, idle CPU and wake-ups, and memory once settled.
+
+</details>
 
 </details>
 

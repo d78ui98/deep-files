@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 190" width="760" height="190" role="img" aria-labelledby="t" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="t">Peak memory: Deep Files 133 MiB, Finder + Terminal 186 MiB, Finder + Ghostty 286 MiB</title>
+  <text x="176" y="30" text-anchor="end" font-size="15" fill="#f0f6fc" font-weight="600">Deep Files</text>
+  <text x="176" y="47" text-anchor="end" font-size="12" fill="#9198a1">file manager + terminal</text>
+  <path d="M190 20H390.6a4 4 0 0 1 4 4v16a4 4 0 0 1 -4 4H190z" fill="#3987e5"/>
+  <text x="404.6" y="37" font-size="15" fill="#f0f6fc" font-weight="600">133 MiB</text>
+  <text x="176" y="86" text-anchor="end" font-size="15" fill="#f0f6fc">Finder + Terminal</text>
+  <text x="176" y="103" text-anchor="end" font-size="12" fill="#9198a1">two apps</text>
+  <path d="M190 76H472.2a4 4 0 0 1 4 4v16a4 4 0 0 1 -4 4H190z" fill="#6e7681"/>
+  <text x="486.2" y="93" font-size="15" fill="#f0f6fc">186 MiB</text>
+  <text x="176" y="142" text-anchor="end" font-size="15" fill="#f0f6fc">Finder + Ghostty</text>
+  <text x="176" y="159" text-anchor="end" font-size="12" fill="#9198a1">two apps</text>
+  <path d="M190 132H626.0a4 4 0 0 1 4 4v16a4 4 0 0 1 -4 4H190z" fill="#6e7681"/>
+  <text x="640.0" y="149" font-size="15" fill="#f0f6fc">286 MiB</text>
+  <path d="M190 8V168" stroke="#3d444d"/>
+</svg>
