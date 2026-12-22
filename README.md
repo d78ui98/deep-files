@@ -22,9 +22,12 @@
 </p>
 
 - **One window, not two.** A real Ghostty terminal with your own config, theme, splits and keybinds.
+  Every tab keeps its own shells.
+- **Safe around busy programs.** Vim, a build or an SSH session is never typed into.
 - **Zips open like folders.** Look inside an 80 MB zip in 0.06 s, without unzipping it.
-- **Made for the keyboard.** Tabs, dual pane and a command palette, plus Quick Look and bulk rename.
-- **Private.** No telemetry, no account, no update checks. See [PRIVACY.md](PRIVACY.md).
+- **Made for the keyboard.** <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>↩</kbd> makes the terminal fill the window. Tabs, dual
+  pane and a command palette, plus Quick Look and bulk rename.
+- **Private.** No telemetry, no account, no automatic update checks. See [PRIVACY.md](PRIVACY.md).
 
 Deep Files is built on [rustyfiles](https://github.com/gelenmedya/rustyfiles) by Özer Güzel. This fork
 adds the Ghostty terminal and keeps it in step with the folder view.
@@ -90,8 +93,8 @@ Measured on an Apple M5 with macOS 26.6.2.
 
 | To | Press |
 |---|---|
-| Open the terminal, or jump into it | <kbd>⌃</kbd> <kbd>`</kbd> |
 | Make the terminal fill the window | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>↩</kbd> |
+| Open the terminal, or jump into it | <kbd>⌃</kbd> <kbd>`</kbd> |
 | Command palette | <kbd>⌘</kbd> <kbd>K</kbd> |
 | Dual pane | <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>D</kbd> |
 | New tab | <kbd>⌘</kbd> <kbd>T</kbd> |

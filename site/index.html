@@ -201,6 +201,9 @@
   .key { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 0;
          border-bottom: 1px solid var(--line); }
   .key span { color: var(--muted); }
+  .key > div { flex-shrink: 0; }
+  .key.main { grid-column: 1 / -1; font-size: 19px; }
+  .key.main span { color: inherit; font-weight: 600; }
 
   /* under the hood */
   .stack { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 760px; margin: 0 auto 44px; }
@@ -303,7 +306,7 @@
       <div class="card"><div class="ico">🗂️</div><h3>A shell per tab</h3>
         <p>Every tab keeps its own shells and splits. New splits open in the same folder.</p></div>
       <div class="card"><div class="ico">⚡</div><h3>A Rust core</h3>
-        <p>Dual panes, real cut and paste, and zips that open like folders. The window never waits on the disk.</p></div>
+        <p>Dual panes, bulk rename, real cut and paste, and zips that open like folders. The window never waits on the disk.</p></div>
     </div>
   </div>
 </section>
@@ -332,6 +335,9 @@
       <tr><td>Tabs, Quick Look, drag and drop</td>
         <td class="c"><span class="yes">✓</span></td>
         <td class="c us"><span class="yes">✓</span></td></tr>
+      <tr><td>Years of testing</td>
+        <td class="c"><span class="yes">✓</span></td>
+        <td class="c us"><span class="no">✕</span></td></tr>
     </table>
   </div>
 </section>
@@ -444,17 +450,19 @@
     <h2>Made for the keyboard.</h2>
     <p class="sub">Some keys do one thing in the folder view and another in the terminal. The terminal ones are Ghostty's defaults; if you changed them in your config, yours apply.</p>
     <div class="keys">
+      <div class="key main"><span>Terminal fills the window</span><div><kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>↩</kbd></div></div>
       <div class="key"><span>Open the terminal, or jump into it</span><div><kbd>⌃</kbd> <kbd>`</kbd></div></div>
-      <div class="key"><span>Terminal fills the window</span><div><kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>↩</kbd></div></div>
-      <div class="key"><span>In the terminal: split right / down</span><div><kbd>⌘</kbd> <kbd>D</kbd> / <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>D</kbd></div></div>
-      <div class="key"><span>In the terminal: previous / next split</span><div><kbd>⌘</kbd> <kbd>[</kbd> / <kbd>⌘</kbd> <kbd>]</kbd></div></div>
+      <div class="key"><span>Command palette</span><div><kbd>⌘</kbd> <kbd>K</kbd></div></div>
+      <div class="key"><span>Dual pane</span><div><kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>D</kbd></div></div>
       <div class="key"><span>New tab</span><div><kbd>⌘</kbd> <kbd>T</kbd></div></div>
       <div class="key"><span>Go to a tab</span><div><kbd>⌃</kbd> <kbd>1</kbd>…<kbd>9</kbd></div></div>
-      <div class="key"><span>In the folder view: change the view</span><div><kbd>⌘</kbd> <kbd>1</kbd>…<kbd>5</kbd></div></div>
-      <div class="key"><span>In the folder view: back / forward</span><div><kbd>⌘</kbd> <kbd>[</kbd> / <kbd>⌘</kbd> <kbd>]</kbd></div></div>
-      <div class="key"><span>Dual pane</span><div><kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>D</kbd></div></div>
-      <div class="key"><span>Command palette</span><div><kbd>⌘</kbd> <kbd>K</kbd></div></div>
       <div class="key"><span>Hide the top bar</span><div><kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>T</kbd></div></div>
+      <div class="key"><span>In the folder view: duplicate / Desktop</span><div><kbd>⌘</kbd> <kbd>D</kbd> / <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>D</kbd></div></div>
+      <div class="key"><span>In the terminal: split right / down</span><div><kbd>⌘</kbd> <kbd>D</kbd> / <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>D</kbd></div></div>
+      <div class="key"><span>In the folder view: back / forward</span><div><kbd>⌘</kbd> <kbd>[</kbd> / <kbd>⌘</kbd> <kbd>]</kbd></div></div>
+      <div class="key"><span>In the terminal: previous / next split</span><div><kbd>⌘</kbd> <kbd>[</kbd> / <kbd>⌘</kbd> <kbd>]</kbd></div></div>
+      <div class="key"><span>In the folder view: change the view</span><div><kbd>⌘</kbd> <kbd>1</kbd>…<kbd>5</kbd></div></div>
+      <div class="key"><span>In the terminal: go to a tab</span><div><kbd>⌘</kbd> <kbd>1</kbd>…<kbd>5</kbd></div></div>
     </div>
   </div>
 </section>
@@ -491,7 +499,7 @@
         <p class="small">Get the latest release and unzip it.</p>
         <a class="btn primary" href="https://github.com/d78ui98/deep-files/releases/latest">Download</a></div>
       <div class="step"><h3>Move to Applications</h3>
-        <p class="small">Drag <b>Deep Files.app</b> into Applications. It isn't notarized, so allow it once:</p>
+        <p class="small">Drag <b>Deep Files.app</b> into Applications. It isn't notarized by Apple, so macOS blocks it the first time you open it. Go to <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>, or run this:</p>
         <pre>xattr -dr com.apple.quarantine \
   "/Applications/Deep Files.app"</pre></div>
       <div class="step"><h3>Open a folder</h3>
@@ -534,6 +542,10 @@ cd ~/Projects</pre></div>
       <details>
         <summary>How is it different from Path Finder, ForkLift, Commander One or other Finder replacements?</summary>
         <p>It's free and open source (MIT), and it's the one built around a real terminal: Ghostty, with your own config, splits and keybinds, kept in the same folder as the file browser.</p>
+      </details>
+      <details>
+        <summary>Does it collect any data?</summary>
+        <p>No. There is no telemetry, no account and no automatic update check. See the <a href="https://github.com/d78ui98/deep-files/blob/main/PRIVACY.md">privacy policy</a>.</p>
       </details>
       <details>
         <summary>Which Macs does it run on?</summary>

@@ -753,6 +753,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
 
     /// Shows `t` in its list `l`.
     private func show(_ t: BrowserTab, in l: FileListController) {
+        // rusty-deep: a page hides the list, and AppKit hands a hidden view's keyboard to the next
+        // view that takes it: the terminal, unasked. The list lets go of it first.
+        if t.isPage, let v = window?.firstResponder as? NSView, v.isDescendant(of: l.card) { window?.makeFirstResponder(nil) }
         if t.isSettings {
             l.showSettings()
         } else if t.isHome {
@@ -1614,10 +1617,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
             term.cd(to: folder)
         }
         term.onFocus = { [weak self, weak owner, weak term] in
-            // a click (or ⌘[ ⌘]) into another split: the folder view goes where that shell is
+            // a click (or ⌘[ ⌘]) into another split: the folder view goes where that shell is. The
+            // same terminal taking the keyboard again moves nothing: on Home, which has no folder
+            // for the shell, that would leave Home for the shell's folder
             guard let self, let owner, let term, let g = self.group(of: owner) else { return }
+            let switched = g.focused !== term
             g.focused = term
-            if self.isShown(owner), let p = term.pwd { self.follow(p) }
+            if switched, self.isShown(owner), let p = term.pwd { self.follow(p) }
         }
         term.onExit = { [weak self, weak owner, weak term] processAlive in
             guard let self, let owner, let term, let g = self.group(of: owner) else { return }
@@ -1768,10 +1774,53 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
                             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [self] in
                                 let ok = shellCwd(pid) == "/usr/lib"
                                 say("6 folder view -> /usr/lib after the program ended: shell=\(shellCwd(pid)) \(ok ? "OK" : "FAIL")")
-                                exit(ok && caught ? 0 : 1)
+                                demoHome(say) { home in exit(ok && caught && home ? 0 : 1) }
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    /// RF_DEMO_TERMINAL, its last steps: Applications then Home, as clicked in the sidebar with the
+    /// keyboard in the list; then a click into the terminal. The Home page must stay both times.
+    private func demoHome(_ say: @escaping (String) -> Void, done: @escaping (Bool) -> Void) {
+        list.focus()
+        navigateTakingKeyboard(to: URL(fileURLWithPath: "/Applications"), markFirst: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [self] in
+            let there = tab.url.path == "/Applications" && !terminalHasKeyboard
+            navigateTakingKeyboard(to: BrowserTab.homeURL, markFirst: false)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [self] in
+                let stayed = there && tab.isHome && !terminalHasKeyboard
+                say("7 Applications, then Home: view=\(tab.url.absoluteString) keyboardInTerminal=\(terminalHasKeyboard) \(stayed ? "OK" : "FAIL")")
+                navigate(to: BrowserTab.homeURL)
+                window?.makeFirstResponder(nil)
+                window?.makeFirstResponder(terminalPanel.terminal)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [self] in
+                    let clicked = tab.isHome
+                    say("8 a click into the terminal on Home: view=\(tab.url.absoluteString) \(clicked ? "OK" : "FAIL")")
+                    demoSplits(say) { done(stayed && clicked && $0) }
+                }
+            }
+        }
+    }
+
+    /// A new split leaves Home alone; going back to a split in another folder still takes the folder view there.
+    private func demoSplits(_ say: @escaping (String) -> Void, done: @escaping (Bool) -> Void) {
+        guard let g = terminalPanel.group else { return done(false) }
+        let first = g.focused
+        g.split(.right)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [self] in
+            let stayed = tab.isHome
+            say("9 a new split on Home: view=\(tab.url.absoluteString) \(stayed ? "OK" : "FAIL")")
+            navigate(to: URL(fileURLWithPath: "/usr/share"))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [self] in
+                _ = g.goto(GHOSTTY_GOTO_SPLIT_PREVIOUS)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [self] in
+                    let followed = first.pwd == "/Applications" && tab.url.path == "/Applications"
+                    say("10 back to the split in /Applications: view=\(tab.url.path) \(followed ? "OK" : "FAIL")")
+                    done(stayed && followed)
                 }
             }
         }

@@ -979,6 +979,7 @@ final class TerminalGroup: FlippedView {
         addSubview(d)
         needsLayout = true
         layoutSubtreeIfNeeded()
+        focused = v   // it starts in the same folder: nothing for the folder view to follow
         focus(v)
     }
 
@@ -1007,8 +1008,9 @@ final class TerminalGroup: FlippedView {
     }
 
     func focus(_ v: TerminalView) {
-        focused = v
+        // the keyboard first: onFocus tells a change of split by `focused` still being the old one
         if window?.firstResponder !== v { window?.makeFirstResponder(v) }
+        focused = v
     }
 
     /// goto_split: the previous or next terminal, or the nearest one in a direction.
