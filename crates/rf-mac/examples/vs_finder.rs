@@ -21,9 +21,17 @@ fn run(cmd: &str, args: &[&str]) {
 }
 
 /// Best time of each, taking turns, after one warm-up round.
-fn race(label: &str, rounds: usize, mut ours: impl FnMut(), mut theirs: Vec<(&str, Box<dyn FnMut() + '_>)>) {
+fn race(label: &str, rounds: usize, ours: impl FnMut(), theirs: Vec<(&str, Box<dyn FnMut() + '_>)>) {
+    race_after(label, rounds, || {}, ours, theirs);
+}
+
+/// `race`, with `reset` run before each of their turns and left out of the time.
+fn race_after(
+    label: &str, rounds: usize, mut reset: impl FnMut(), mut ours: impl FnMut(), mut theirs: Vec<(&str, Box<dyn FnMut() + '_>)>,
+) {
     ours();
     for (_, f) in theirs.iter_mut() {
+        reset();
         f();
     }
     let mut best_ours = f64::MAX;
@@ -33,6 +41,7 @@ fn race(label: &str, rounds: usize, mut ours: impl FnMut(), mut theirs: Vec<(&st
             best_ours = best_ours.min(secs(&mut ours));
         }
         for (i, (_, f)) in theirs.iter_mut().enumerate() {
+            reset();
             best_theirs[i] = best_theirs[i].min(secs(f.as_mut()));
         }
         if r % 2 == 1 {
@@ -90,10 +99,13 @@ fn main() {
 
     let zip = w.join("tree.zip").to_str().unwrap().to_string();
     let out = w.join("unzipped").to_str().unwrap().to_string();
-    race("Open a zip to look inside", rounds, || {
+    // the last round's files are deleted before the clock starts: Finder doesn't have to do that
+    race_after("Open a zip to look inside", rounds, || {
+        let _ = std::fs::remove_dir_all(&out);
+    }, || {
         Archive::open(zip.clone(), None).unwrap();
     }, vec![("Finder unzips (ditto)", Box::new(|| {
-        let _ = std::fs::remove_dir_all(&out);
         run("ditto", &["-x", "-k", &zip, &out]);
     }))]);
+    let _ = std::fs::remove_dir_all(&out);
 }
