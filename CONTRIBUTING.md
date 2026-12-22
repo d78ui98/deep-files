@@ -53,9 +53,6 @@ not ship them.
 
 ## Pull requests
 
-Working with an AI coding tool? Point it at [AGENTS.md](AGENTS.md) first: the same rules, written
-for it.
-
 - **One change per pull request.** No refactoring or tidying beside it.
 - **Say what was wrong and how you tried the fix**, with a picture or a short recording for
   anything visible.

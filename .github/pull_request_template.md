@@ -1,4 +1,4 @@
-<!-- One change per pull request. Written with an AI tool? It should have read AGENTS.md first. -->
+<!-- One change per pull request. -->
 
 **What was wrong** (link the issue)
 

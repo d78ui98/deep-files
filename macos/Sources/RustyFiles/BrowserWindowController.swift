@@ -1607,7 +1607,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
             self.follow(path)
         }
         term.onCatchUp = { [weak self, weak owner, weak term] in
-            // the prompt is back after a program (Claude Code…): the shell goes where the folder
+            // the prompt is back after a program (vim…): the shell goes where the folder
             // view went meanwhile; a tab not shown catches up when it is shown (syncTerminal)
             guard let self, let owner, let term, self.isShown(owner), self.group(of: owner)?.focused === term,
                   let folder = self.terminalFolder else { return }
@@ -1747,7 +1747,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
                 type("cd /private/tmp\r")
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [self] in
                     say("3 typed cd /private/tmp: folder=\(tab.url.path) keyboardInTerminal=\(terminalHasKeyboard)")
-                    // RF_DEMO_PROGRAM: a program to run instead of sleep (e.g. claude, vim); RF_DEMO_QUIT
+                    // RF_DEMO_PROGRAM: a program to run instead of sleep (e.g. vim); RF_DEMO_QUIT
                     // is typed to end it (default: ⌃C twice)
                     let env = ProcessInfo.processInfo.environment
                     let program = env["RF_DEMO_PROGRAM"]

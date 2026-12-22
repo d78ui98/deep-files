@@ -280,7 +280,7 @@ final class TerminalView: NSView, NSTextInputClient {
     private(set) var pwd: String?
     /// A cd typed for the folder view that the shell has not reported back yet.
     private var pendingCd: String?
-    /// A cd the folder view asked for while a program ran (Claude Code, vim…): the shell catches up
+    /// A cd the folder view asked for while a program ran (vim, a build…): the shell catches up
     /// when its prompt is back.
     private var missedCd = false
     var title = ""
@@ -385,7 +385,7 @@ final class TerminalView: NSView, NSTextInputClient {
         pwd = p
         // The report comes from the shell at its prompt, so whatever has the terminal now is the
         // shell. Learning its PID here, not at the first cd, keeps a program started before the
-        // first folder change (Claude Code, vim…) from being taken for the shell and fed cd lines.
+        // first folder change (vim, a build…) from being taken for the shell and fed cd lines.
         if shellPID == 0, let surface, !ghostty_surface_process_exited(surface) {
             shellPID = ghostty_surface_foreground_pid(surface)
         }

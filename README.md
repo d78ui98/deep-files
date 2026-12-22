@@ -114,7 +114,7 @@ The terminal column shows Ghostty's defaults. If you changed them in your Ghostt
 <details>
 <summary><b>Will it type into a program I'm running?</b></summary>
 
-No. While vim, Claude Code or anything else is running, Deep Files leaves the terminal alone. The shell
+No. While vim, a build or anything else is running, Deep Files leaves the terminal alone. The shell
 catches up with the folder view when its prompt comes back.
 
 </details>

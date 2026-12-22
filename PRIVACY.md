@@ -16,8 +16,8 @@ with what starts it and how to turn it off.
 Deep Files does **not** check for updates: there are no automatic connections to GitHub or anywhere
 else.
 
-**The terminal.** The terminal panel is a real shell. Programs you run in it (`git`, `curl`, Claude
-Code and so on) make their own connections, as they would in any terminal. Deep Files does not read
+**The terminal.** The terminal panel is a real shell. Programs you run in it (`git`, `curl`,
+`ssh` and so on) make their own connections, as they would in any terminal. Deep Files does not read
 or record what you type or what they print.
 
 Network folders and servers you open are reached because you opened them, with the credentials you
