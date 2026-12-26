@@ -97,6 +97,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if ProcessInfo.processInfo.environment["RF_DEMO_KEYS"] != nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.controllers.first?.demoKeys() }
         }
+        // RF_DEMO_NOTEPAD (development, rusty-deep): the notepad used with real keys, prints, quits
+        if let what = ProcessInfo.processInfo.environment["RF_DEMO_NOTEPAD"] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { NotepadDemo.run(what) }
+        }
         // RF_DEMO_PEEK (development, rusty-deep): Go to Path (⌘L), for seeing the hidden top bar come back
         if ProcessInfo.processInfo.environment["RF_DEMO_PEEK"] != nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.controllers.first?.focusAddress(nil) }

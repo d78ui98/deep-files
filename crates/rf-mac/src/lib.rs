@@ -24,6 +24,8 @@ mod rename;
 mod diskusage;
 mod updates;
 mod namequery;
+mod notepad;
+mod notepad_view;
 // for examples/vs_finder.rs, which times the search the app runs
 pub use search::SearchJob;
 pub use archive::{Archive, ArchiveError, ArchiveFormat, can_make_rar, compress, is_archive, smart_extract_target};

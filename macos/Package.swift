@@ -29,6 +29,7 @@ let package = Package(
                 .unsafeFlags([rustLib, ghosttyLib]),
                 .linkedFramework("AppKit"),
                 .linkedFramework("Quartz"),
+                .linkedFramework("WebKit"),
                 .linkedFramework("CoreWLAN"),
                 .linkedFramework("CoreFoundation"),
                 .linkedLibrary("iconv"),

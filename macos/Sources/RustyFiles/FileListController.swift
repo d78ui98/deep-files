@@ -1735,6 +1735,9 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             // Settings › File types: the user's own app for this kind of file
             if let app = OpenRules.opener(for: u) {
                 NSWorkspace.shared.open([u], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+            } else if AppSettings.notepadOpensText && Notepad.isText(u) {
+                // rusty-deep: Settings › Files › Open text files in Notepad (off unless chosen)
+                Notepad.shared.open([u])
             } else {
                 NSWorkspace.shared.open(u)
             }
@@ -1978,6 +1981,11 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             b.add(String(localized: "Open in new window"), "app-window") { [weak self] in self?.onOpenInNewWindow?(u) }
         }
         if hasFiles { b.sub(String(localized: "Open with"), "layout-grid") { MenuActions.openWithMenu(urls, $0) } }
+        // rusty-deep: any text file in the notepad; it says so itself when one is not text
+        if hasFiles && archive == nil {
+            let texts = urls.filter(Notepad.mayBeText)
+            if !texts.isEmpty { b.add(String(localized: "Open in Notepad"), "file-text", key: "n", mods: [.command, .option]) { Notepad.shared.open(texts) } }
+        }
         b.add(String(localized: "Quick Look"), "eye", key: " ", mods: []) { [weak self] in self?.toggleQuickLook() }
         b.separator()
 

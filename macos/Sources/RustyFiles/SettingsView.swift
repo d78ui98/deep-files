@@ -337,6 +337,12 @@ extension SettingsContent {
             .card(
                 title: String(localized: "Open folders in a new tab"), detail: nil, icon: "square-plus",
                 control: .toggle(get: { AppSettings.foldersInNewTab }, set: { AppSettings.foldersInNewTab = $0 })),
+            // rusty-deep: the notepad (Notepad.swift)
+            .card(
+                title: String(localized: "Open text files in Notepad"),
+                detail: String(localized: "A double click opens text, JSON, CSV, Markdown and code in Deep Files’ own notepad. An app chosen under File types comes first."),
+                icon: "file-text",
+                control: .toggle(get: { AppSettings.notepadOpensText }, set: { AppSettings.notepadOpensText = $0 })),
             .card(
                 title: String(localized: "Ask before deleting"), detail: nil, icon: "trash",
                 control: .choice(

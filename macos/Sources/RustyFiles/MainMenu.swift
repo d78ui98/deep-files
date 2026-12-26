@@ -64,6 +64,8 @@ enum MainMenu {
         m.addItem(item(String(localized: "New Window"), #selector(AppDelegate.newWindow(_:)), "n"))
         m.addItem(item(String(localized: "New Tab"), #selector(W.newTab(_:)), "t"))
         m.addItem(item(String(localized: "New Folder"), #selector(W.newFolder(_:)), "n", [.command, .shift]))
+        // rusty-deep: the notepad window, with the selected text files (Notepad.swift)
+        m.addItem(item(String(localized: "Notepad"), #selector(AppDelegate.openNotepad(_:)), "n", [.command, .option]))
         m.addItem(.separator())
         m.addItem(item(String(localized: "Open"), #selector(W.openSelection(_:)), key(NSDownArrowFunctionKey)))
         m.addItem(item(String(localized: "Show Package Contents"), #selector(W.showPackageContents(_:))))

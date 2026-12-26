@@ -83,6 +83,9 @@ grep -v '^#' macos/icons.txt | while read -r name; do
     [ -n "$name" ] && cp "$LUCIDE/$name.svg" "$APP/Contents/Resources/icons/"
 done
 cp "$LUCIDE/../../LICENSE-LUCIDE" "$APP/Contents/Resources/icons/"
+# the notepad's Markdown page and JSON colours (rusty-deep): the licences of what they come from
+mkdir -p "$APP/Contents/Resources/licenses"
+cp crates/rf-mac/assets/LICENSE-* "$APP/Contents/Resources/licenses/"
 
 # The interface in other languages (macos/Localization/<lang>.json)
 python3 macos/tools/l10n.py macos/Sources/RustyFiles macos/Localization "$APP/Contents/Resources"
