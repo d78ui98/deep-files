@@ -35,7 +35,7 @@ adds the Ghostty terminal and keeps it in step with the folder view.
 ## Watch the film
 
 <p align="center">
-  <a href="docs/deep/film.mp4"><img src="docs/deep/film-poster.jpg" alt="Play the Deep Files film: a folder window and a terminal window, still apart" width="820"></a>
+  <a href="https://d78ui98.github.io/deep-files/film.html"><img src="docs/deep/film-poster.jpg" alt="Play the Deep Files film: a folder window and a terminal window, still apart" width="820"></a>
 </p>
 
 <p align="center">
