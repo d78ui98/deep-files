@@ -32,6 +32,16 @@
 Deep Files is built on [rustyfiles](https://github.com/gelenmedya/rustyfiles) by Özer Güzel. This fork
 adds the Ghostty terminal and keeps it in step with the folder view.
 
+## Watch the film
+
+<p align="center">
+  <a href="docs/deep/film.mp4"><img src="docs/deep/film-poster.jpg" alt="Play the Deep Files film: a folder window and a terminal window, still apart" width="820"></a>
+</p>
+
+<p align="center">
+  <sub>24 seconds, with sound. Click the picture to play it.</sub>
+</p>
+
 ## Install
 
 1. **[Download the latest release](https://github.com/d78ui98/deep-files/releases/latest)**, unzip it and
