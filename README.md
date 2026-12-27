@@ -34,12 +34,10 @@ adds the Ghostty terminal and keeps it in step with the folder view.
 
 ## Watch the film
 
-<p align="center">
-  <a href="https://d78ui98.github.io/deep-files/film.html"><img src="docs/deep/film-poster.jpg" alt="Play the Deep Files film: a folder window and a terminal window, still apart" width="820"></a>
-</p>
+https://github.com/user-attachments/assets/ec73c8d8-fe82-4761-94be-b8579783b14b
 
 <p align="center">
-  <sub>24 seconds, with sound. Click the picture to play it.</sub>
+  <sub>24 seconds, with sound. Not playing? <a href="https://d78ui98.github.io/deep-files/film.html">Watch it on the website</a>.</sub>
 </p>
 
 ## Install
